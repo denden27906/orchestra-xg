@@ -1,0 +1,3113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orchestra XG</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0e1118;
+    --panel: rgba(16,20,30,0.92);
+    --border: rgba(0,200,255,0.18);
+    --accent: #00c8ff;
+    --accent2: #ff6b35;
+    --accent3: #a259ff;
+    --green: #00ff9d;
+    --text: #c8e6f5;
+    --text-dim: #5a7a8a;
+    --glow: 0 0 16px rgba(0,200,255,0.35);
+    --glow2: 0 0 16px rgba(255,107,53,0.35);
+    --taskbar-h: 44px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; }
+
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    width: 100vw; height: 100vh;
+    cursor: default;
+  }
+
+  /* === WALLPAPER === */
+  #wallpaper {
+    position: fixed; inset: 0; z-index: 0;
+    background: #0d0814;
+  }
+  #wallpaper canvas { position:absolute; inset:0; width:100%; height:100%; }
+
+  /* === DESKTOP === */
+  #desktop { position:fixed; inset:0; bottom: var(--taskbar-h); z-index:1; }
+
+  /* Desktop Icons */
+  .desktop-icons {
+    position: absolute; top: 20px; left: 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .d-icon {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 5px; width: 70px; cursor: pointer; padding: 8px 4px; border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .d-icon:hover { background: rgba(0,200,255,0.08); }
+  .d-icon:active { background: rgba(0,200,255,0.15); }
+  .d-icon .ico {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items:center; justify-content:center;
+    font-size: 20px;
+    border: 1px solid var(--border);
+  }
+  .d-icon span { font-size: 10px; color: var(--text); text-align:center; font-family:'Share Tech Mono'; text-shadow: 0 1px 4px #000; }
+
+  /* === TASKBAR === */
+  #taskbar {
+    position: fixed; bottom:0; left:0; right:0; height: var(--taskbar-h);
+    background: rgba(8,12,20,0.96);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    z-index: 1000;
+    display: flex; align-items: center; padding: 0 12px; gap: 8px;
+  }
+  #start-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 14px; border-radius: 6px;
+    background: linear-gradient(135deg, rgba(0,200,255,0.15), rgba(162,89,255,0.12));
+    border: 1px solid rgba(0,200,255,0.3);
+    cursor: pointer; font-family: 'Orbitron'; font-size: 11px; font-weight:700;
+    color: var(--accent); letter-spacing:2px;
+    transition: all 0.15s;
+    box-shadow: 0 0 10px rgba(0,200,255,0.12);
+  }
+  #start-btn:hover { background: linear-gradient(135deg, rgba(0,200,255,0.25), rgba(162,89,255,0.2)); box-shadow: var(--glow); }
+  #start-btn .logo { font-size: 14px; }
+
+  #taskbar-apps { display:flex; gap:4px; flex:1; margin-left:8px; }
+  .tb-app {
+    display:flex; align-items:center; gap:6px;
+    padding: 4px 10px; border-radius: 5px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    cursor: pointer; font-size: 11px; color: var(--text-dim);
+    transition: all 0.12s; max-width:160px;
+    font-family: 'Exo 2';
+  }
+  .tb-app.active { background: rgba(0,200,255,0.10); border-color: rgba(0,200,255,0.3); color: var(--accent); }
+  .tb-app:hover { background: rgba(255,255,255,0.07); color: var(--text); }
+  .tb-app .tb-ico { font-size:13px; }
+  .tb-app .tb-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100px; }
+
+  #taskbar-right {
+    display:flex; align-items:center; gap:14px; margin-left:auto;
+    font-family:'Share Tech Mono'; font-size:11px; color: var(--text-dim);
+  }
+  #clock { color: var(--accent); font-size:13px; cursor:pointer; }
+  #sys-tray { display:flex; gap:8px; align-items:center; }
+  .tray-icon { font-size:14px; cursor:pointer; opacity:0.6; transition: opacity 0.1s; }
+  .tray-icon:hover { opacity:1; }
+
+  /* === START MENU === */
+  #start-menu {
+    position:fixed; bottom: calc(var(--taskbar-h) + 6px); left:8px;
+    width: 340px; border-radius:12px;
+    background: rgba(10,14,22,0.97);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(30px);
+    box-shadow: 0 0 40px rgba(0,0,0,0.7), 0 0 20px rgba(0,200,255,0.08);
+    z-index: 999; display:none; padding:16px;
+    animation: popUp 0.15s ease;
+  }
+  @keyframes popUp { from { opacity:0; transform:translateY(10px) scale(0.97); } to { opacity:1; transform:none; } }
+  #start-menu.open { display:block; }
+  .sm-header { font-family:'Orbitron'; font-size:13px; color:var(--accent); letter-spacing:3px; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .sm-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+  .sm-app {
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    padding:12px 6px; border-radius:8px; cursor:pointer;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    transition: all 0.12s;
+  }
+  .sm-app:hover { background: rgba(0,200,255,0.08); border-color: rgba(0,200,255,0.3); }
+  .sm-app .sm-ico { font-size:24px; }
+  .sm-app .sm-label { font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; text-align:center; }
+  .sm-divider { border:none; border-top:1px solid var(--border); margin:10px 0; }
+  .sm-footer { display:flex; justify-content:space-between; align-items:center; }
+  .sm-user { display:flex; align-items:center; gap:8px; font-size:12px; }
+  .sm-avatar { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent3)); display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .sm-power { display:flex; gap:8px; }
+  .sm-power button { background:none; border:1px solid var(--border); color:var(--text-dim); padding:5px 10px; border-radius:5px; cursor:pointer; font-size:11px; transition:all 0.1s; font-family:'Share Tech Mono'; }
+  .sm-power button:hover { border-color:var(--accent2); color:var(--accent2); }
+
+  /* === WINDOWS === */
+  .window {
+    position: absolute; border-radius:10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(0,200,255,0.05);
+    display:flex; flex-direction:column;
+    overflow:hidden; z-index:10;
+    animation: winOpen 0.18s cubic-bezier(0.2,0,0,1);
+    min-width:280px; min-height:180px;
+  }
+  .window.focused { border-color: rgba(0,200,255,0.35); box-shadow: 0 8px 50px rgba(0,0,0,0.8), 0 0 20px rgba(0,200,255,0.10); z-index:100; }
+  .window.minimized { display:none; }
+  @keyframes winOpen { from { opacity:0; transform:scale(0.93) translateY(10px); } to { opacity:1; transform:none; } }
+
+  .win-titlebar {
+    display:flex; align-items:center; padding: 8px 10px; gap:8px;
+    background: rgba(0,0,0,0.3);
+    border-bottom:1px solid var(--border);
+    cursor:move; flex-shrink:0;
+  }
+  .win-title { font-family:'Orbitron'; font-size:10px; letter-spacing:2px; color:var(--accent); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .win-controls { display:flex; gap:5px; }
+  .win-btn {
+    width:13px; height:13px; border-radius:50%;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    font-size:8px; border:none; transition:all 0.1s;
+  }
+  .win-btn.close { background:#ff5f57; }
+  .win-btn.minimize { background:#febc2e; }
+  .win-btn.maximize { background:#28c840; }
+  .win-btn:hover { filter:brightness(1.2); transform:scale(1.15); }
+
+  .win-content { flex:1; overflow:auto; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:rgba(0,200,255,0.2); border-radius:2px; }
+
+  /* === APP: FILE MANAGER === */
+  .files-app { padding:12px; height:100%; display:flex; flex-direction:column; gap:8px; }
+  .files-toolbar { display:flex; gap:6px; align-items:center; }
+  .files-toolbar input {
+    flex:1; background:rgba(0,0,0,0.4); border:1px solid var(--border);
+    border-radius:5px; padding:5px 10px; color:var(--text); font-size:11px; font-family:'Share Tech Mono';
+    outline:none;
+  }
+  .files-toolbar input:focus { border-color:var(--accent); }
+  .files-toolbar button {
+    background:rgba(0,200,255,0.08); border:1px solid var(--border);
+    border-radius:5px; padding:5px 10px; color:var(--accent); font-size:11px; cursor:pointer;
+    font-family:'Share Tech Mono'; transition:all 0.1s;
+  }
+  .files-toolbar button:hover { background:rgba(0,200,255,0.18); }
+  .files-path { font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; padding:2px 0; }
+  .files-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:8px; overflow-y:auto; flex:1; }
+  .file-item {
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:8px 4px; border-radius:7px; cursor:pointer;
+    transition:background 0.1s; text-align:center;
+  }
+  .file-item:hover { background:rgba(0,200,255,0.08); }
+  .file-item .f-ico { font-size:28px; }
+  .file-item .f-name { font-size:10px; color:var(--text); font-family:'Share Tech Mono'; word-break:break-word; }
+
+  /* === APP: TERMINAL === */
+  .terminal-app {
+    background:#000; height:100%; padding:10px;
+    font-family:'Share Tech Mono'; font-size:12px; color:#00ff9d;
+    display:flex; flex-direction:column;
+  }
+  .terminal-output { flex:1; overflow-y:auto; white-space:pre-wrap; line-height:1.6; }
+  .terminal-input-row { display:flex; align-items:center; gap:6px; margin-top:6px; }
+  .terminal-prompt { color:var(--accent); white-space:nowrap; }
+  .terminal-input {
+    flex:1; background:transparent; border:none; outline:none;
+    color:#00ff9d; font-family:'Share Tech Mono'; font-size:12px; caret-color:#00ff9d;
+  }
+  .t-err { color:#ff5f57; }
+  .t-info { color:var(--accent); }
+  .t-warn { color:#febc2e; }
+
+  /* === APP: MUSIC / AUDIO === */
+  .music-app { padding:16px; display:flex; flex-direction:column; gap:14px; height:100%; }
+  .music-header { text-align:center; }
+  .music-art {
+    width:120px; height:120px; margin:0 auto;
+    border-radius:50%; background:linear-gradient(135deg,#1a0a30,#0a1530);
+    border:2px solid var(--accent3);
+    display:flex; align-items:center; justify-content:center;
+    font-size:50px; position:relative; overflow:hidden;
+    box-shadow: 0 0 30px rgba(162,89,255,0.3);
+    transition: transform 0.3s;
+  }
+  .music-art.playing { animation: spin 8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .music-title { font-family:'Orbitron'; font-size:13px; color:var(--text); margin-top:10px; }
+  .music-artist { font-size:11px; color:var(--text-dim); font-family:'Share Tech Mono'; }
+  .music-progress { display:flex; flex-direction:column; gap:4px; }
+  .progress-bar { height:4px; background:rgba(255,255,255,0.1); border-radius:2px; overflow:hidden; cursor:pointer; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent3)); border-radius:2px; width:35%; transition:width 0.5s; }
+  .progress-times { display:flex; justify-content:space-between; font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; }
+  .music-controls { display:flex; justify-content:center; align-items:center; gap:16px; }
+  .music-btn {
+    background:rgba(255,255,255,0.05); border:1px solid var(--border);
+    border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:14px; transition:all 0.1s; color:var(--text);
+  }
+  .music-btn:hover { background:rgba(0,200,255,0.12); border-color:var(--accent); color:var(--accent); }
+  .music-btn.play-btn { width:46px; height:46px; font-size:18px; background:rgba(0,200,255,0.12); border-color:var(--accent); color:var(--accent); }
+  .music-tracks { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:3px; }
+  .track-item {
+    display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:6px; cursor:pointer; transition:background 0.1s;
+  }
+  .track-item:hover { background:rgba(0,200,255,0.07); }
+  .track-item.active { background:rgba(162,89,255,0.12); border-left:2px solid var(--accent3); padding-left:6px; }
+  .track-num { font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; width:16px; }
+  .track-name { flex:1; font-size:11px; }
+  .track-dur { font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; }
+
+  /* === APP: SETTINGS === */
+  .settings-app { display:flex; height:100%; }
+  .settings-sidebar { width:140px; border-right:1px solid var(--border); padding:10px; display:flex; flex-direction:column; gap:2px; }
+  .settings-nav {
+    padding:8px 10px; border-radius:6px; cursor:pointer; font-size:11px;
+    color:var(--text-dim); transition:all 0.1s; display:flex; align-items:center; gap:7px;
+    font-family:'Share Tech Mono';
+  }
+  .settings-nav:hover { background:rgba(0,200,255,0.07); color:var(--text); }
+  .settings-nav.active { background:rgba(0,200,255,0.12); color:var(--accent); }
+  .settings-content { flex:1; padding:16px; overflow-y:auto; }
+  .settings-section { margin-bottom:20px; }
+  .settings-title { font-family:'Orbitron'; font-size:11px; color:var(--accent); letter-spacing:2px; margin-bottom:12px; }
+  .setting-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:12px;
+  }
+  .setting-label { color:var(--text-dim); }
+  .toggle {
+    width:34px; height:18px; border-radius:9px; background:rgba(255,255,255,0.1);
+    cursor:pointer; position:relative; transition:background 0.2s;
+    border:1px solid var(--border);
+  }
+  .toggle.on { background:rgba(0,200,255,0.35); border-color:var(--accent); }
+  .toggle::after {
+    content:''; position:absolute; top:2px; left:2px;
+    width:12px; height:12px; border-radius:50%; background:#fff;
+    transition:left 0.2s; box-shadow:0 1px 3px rgba(0,0,0,0.5);
+  }
+  .toggle.on::after { left:18px; }
+  .select-field {
+    background:rgba(0,0,0,0.4); border:1px solid var(--border); border-radius:4px;
+    color:var(--text); font-size:11px; padding:4px 8px; font-family:'Share Tech Mono'; cursor:pointer;
+    outline:none;
+  }
+
+  /* === APP: BROWSER === */
+  .browser-app { display:flex; flex-direction:column; height:100%; }
+  .browser-bar { display:flex; gap:6px; padding:8px; border-bottom:1px solid var(--border); background:rgba(0,0,0,0.2); }
+  .browser-nav-btn {
+    background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:4px;
+    padding:4px 8px; color:var(--text-dim); cursor:pointer; font-size:12px; transition:all 0.1s;
+  }
+  .browser-nav-btn:hover { background:rgba(0,200,255,0.1); color:var(--accent); }
+  .browser-url {
+    flex:1; background:rgba(0,0,0,0.4); border:1px solid var(--border);
+    border-radius:5px; padding:5px 10px; color:var(--text); font-size:11px; font-family:'Share Tech Mono'; outline:none;
+  }
+  .browser-url:focus { border-color:var(--accent); }
+  .browser-content { flex:1; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .browser-home { text-align:center; display:flex; flex-direction:column; align-items:center; gap:16px; }
+  .browser-logo { font-family:'Orbitron'; font-size:22px; color:var(--accent); letter-spacing:4px; }
+  .browser-search {
+    width:300px; padding:10px 16px; border-radius:20px;
+    background:rgba(0,0,0,0.5); border:1px solid var(--border);
+    color:var(--text); font-size:13px; outline:none; font-family:'Exo 2'; text-align:center;
+  }
+  .browser-search:focus { border-color:var(--accent); box-shadow:var(--glow); }
+  .browser-shortcuts { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .browser-shortcut {
+    width:60px; display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer;
+    padding:8px; border-radius:8px; transition:background 0.1s;
+  }
+  .browser-shortcut:hover { background:rgba(0,200,255,0.08); }
+  .browser-shortcut .bs-ico { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; border:1px solid var(--border); }
+  .browser-shortcut span { font-size:9px; color:var(--text-dim); }
+
+  /* === APP: ABOUT / SYSTEM INFO === */
+  .about-app { padding:20px; display:flex; flex-direction:column; gap:16px; }
+  .about-logo { display:flex; align-items:center; gap:14px; }
+  .about-logo-icon { width:56px; height:56px; border-radius:14px; background:linear-gradient(135deg,rgba(0,200,255,0.2),rgba(162,89,255,0.2)); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:var(--glow); }
+  .about-name { font-family:'Orbitron'; font-size:18px; color:var(--accent); letter-spacing:3px; }
+  .about-ver { font-size:11px; color:var(--text-dim); font-family:'Share Tech Mono'; margin-top:3px; }
+  .about-info { display:flex; flex-direction:column; gap:8px; }
+  .info-row { display:flex; gap:0; border-bottom:1px solid rgba(255,255,255,0.04); padding:7px 0; }
+  .info-key { width:160px; font-size:11px; color:var(--text-dim); font-family:'Share Tech Mono'; }
+  .info-val { font-size:11px; color:var(--text); font-family:'Share Tech Mono'; }
+  .about-bar { margin-top:4px; }
+  .bar-label { display:flex; justify-content:space-between; font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; margin-bottom:4px; }
+  .bar-track { height:6px; background:rgba(255,255,255,0.07); border-radius:3px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--accent),var(--accent3)); }
+
+  /* === NOTIFICATIONS === */
+  #notif-area { position:fixed; top:16px; right:16px; z-index:2000; display:flex; flex-direction:column; gap:8px; width:280px; }
+  .notif {
+    background:rgba(10,14,22,0.97); border:1px solid var(--border);
+    border-radius:10px; padding:12px 14px; backdrop-filter:blur(20px);
+    animation: notifIn 0.2s ease; box-shadow:0 4px 20px rgba(0,0,0,0.5);
+    display:flex; gap:10px; align-items:flex-start;
+  }
+  @keyframes notifIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
+  .notif-ico { font-size:18px; flex-shrink:0; margin-top:1px; }
+  .notif-body { flex:1; }
+  .notif-title { font-size:11px; font-weight:600; color:var(--text); margin-bottom:2px; }
+  .notif-msg { font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; }
+  .notif-close { cursor:pointer; color:var(--text-dim); font-size:14px; line-height:1; flex-shrink:0; }
+  .notif-close:hover { color:var(--text); }
+
+  /* Context menu */
+  #ctx-menu {
+    position:fixed; z-index:3000; background:rgba(10,14,22,0.97);
+    border:1px solid var(--border); border-radius:8px; padding:4px;
+    backdrop-filter:blur(20px); box-shadow:0 4px 20px rgba(0,0,0,0.6);
+    display:none; min-width:160px;
+  }
+  #ctx-menu.open { display:block; animation:popUp 0.1s ease; }
+  .ctx-item {
+    padding:7px 12px; border-radius:5px; cursor:pointer; font-size:11px;
+    color:var(--text-dim); display:flex; align-items:center; gap:8px;
+    transition:background 0.08s; font-family:'Share Tech Mono';
+  }
+  .ctx-item:hover { background:rgba(0,200,255,0.09); color:var(--text); }
+  .ctx-sep { border-top:1px solid var(--border); margin:4px 0; }
+
+  /* Boot screen */
+  #boot {
+    position:fixed; inset:0; z-index:9999;
+    background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px;
+  }
+  .boot-logo { font-family:'Orbitron'; font-size:36px; font-weight:900; color:var(--accent); letter-spacing:8px; text-shadow: 0 0 40px rgba(0,200,255,0.6); }
+  .boot-sub { font-family:'Share Tech Mono'; font-size:11px; color:var(--text-dim); letter-spacing:4px; }
+  .boot-bar { width:200px; height:2px; background:rgba(255,255,255,0.07); border-radius:1px; overflow:hidden; }
+  .boot-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent3)); border-radius:1px; width:0; transition:width 0.05s; }
+  .boot-status { font-family:'Share Tech Mono'; font-size:10px; color:var(--text-dim); min-height:14px; }
+
+  /* === APP: TEXT EDITOR === */
+  .editor-app { display:flex; flex-direction:column; height:100%; }
+  .editor-menubar {
+    display:flex; gap:2px; padding:4px 8px;
+    background:rgba(0,0,0,0.25); border-bottom:1px solid var(--border); flex-shrink:0;
+  }
+  .editor-menu-btn {
+    padding:3px 10px; border-radius:4px; cursor:pointer; font-size:11px;
+    color:var(--text-dim); font-family:'Share Tech Mono'; position:relative;
+    transition:background 0.1s; background:none; border:none;
+  }
+  .editor-menu-btn:hover { background:rgba(0,200,255,0.10); color:var(--text); }
+  .editor-dropdown {
+    position:absolute; top:100%; left:0; min-width:170px;
+    background:rgba(10,14,22,0.98); border:1px solid var(--border);
+    border-radius:6px; padding:4px; z-index:500; display:none;
+    box-shadow:0 4px 20px rgba(0,0,0,0.6); backdrop-filter:blur(20px);
+  }
+  .editor-dropdown.open { display:block; animation:popUp 0.1s ease; }
+  .editor-dd-item {
+    padding:6px 12px; border-radius:4px; cursor:pointer; font-size:11px;
+    color:var(--text-dim); font-family:'Share Tech Mono'; display:flex;
+    justify-content:space-between; align-items:center; gap:20px; transition:background 0.08s;
+  }
+  .editor-dd-item:hover { background:rgba(0,200,255,0.09); color:var(--text); }
+  .editor-dd-sep { border-top:1px solid var(--border); margin:4px 0; }
+  .editor-dd-key { font-size:10px; color:var(--text-dim); opacity:0.6; }
+  .editor-toolbar {
+    display:flex; gap:4px; padding:5px 10px; align-items:center;
+    background:rgba(0,0,0,0.15); border-bottom:1px solid var(--border); flex-shrink:0; flex-wrap:wrap;
+  }
+  .editor-tool-btn {
+    background:rgba(255,255,255,0.04); border:1px solid var(--border);
+    border-radius:4px; padding:3px 8px; color:var(--text-dim); cursor:pointer;
+    font-size:12px; font-family:'Share Tech Mono'; transition:all 0.1s; line-height:1;
+  }
+  .editor-tool-btn:hover { background:rgba(0,200,255,0.1); color:var(--accent); border-color:rgba(0,200,255,0.3); }
+  .editor-tool-btn.active { background:rgba(0,200,255,0.15); color:var(--accent); border-color:rgba(0,200,255,0.4); }
+  .editor-tool-sep { width:1px; height:18px; background:var(--border); margin:0 2px; flex-shrink:0; }
+  .editor-font-sel, .editor-size-sel {
+    background:rgba(0,0,0,0.4); border:1px solid var(--border); border-radius:4px;
+    color:var(--text); font-size:11px; padding:3px 6px; font-family:'Share Tech Mono';
+    cursor:pointer; outline:none;
+  }
+  .editor-size-sel { width:52px; }
+  .editor-body { display:flex; flex:1; overflow:hidden; }
+  .editor-lines {
+    width:42px; background:rgba(0,0,0,0.25); border-right:1px solid var(--border);
+    overflow:hidden; flex-shrink:0; font-family:'Share Tech Mono'; font-size:13px;
+    line-height:1.6; color:var(--text-dim); text-align:right; padding:10px 8px 10px 0;
+    user-select:none; pointer-events:none;
+  }
+  .editor-textarea {
+    flex:1; background:transparent; border:none; outline:none; resize:none;
+    color:var(--text); font-family:'Share Tech Mono'; font-size:13px;
+    line-height:1.6; padding:10px 14px; caret-color:var(--accent); overflow-y:auto;
+    tab-size:2;
+  }
+  .editor-statusbar {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:3px 12px; background:rgba(0,0,0,0.3); border-top:1px solid var(--border);
+    font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; flex-shrink:0;
+  }
+  .editor-status-left { display:flex; gap:16px; }
+  .editor-status-item span { color:var(--accent); }
+  .editor-unsaved { color:var(--accent2) !important; }
+  /* === APP: GAME === */
+  .game-app { display:flex; flex-direction:column; height:100%; background:#0a0c10; position:relative; }
+  .game-app canvas { display:block; width:100%; flex:1; image-rendering:pixelated; cursor:none; }
+  .game-hud {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:5px 12px; background:rgba(0,0,0,0.5);
+    font-family:'Orbitron'; font-size:11px; color:var(--accent);
+    border-bottom:1px solid var(--border); flex-shrink:0;
+  }
+  .game-hud-right { display:flex; gap:14px; align-items:center; }
+
+  /* === APP: PAINT === */
+  .paint-app { display:flex; flex-direction:column; height:100%; overflow:hidden; }
+  .paint-menubar {
+    display:flex; align-items:center; gap:6px; padding:5px 8px; flex-shrink:0;
+    background:rgba(0,0,0,0.3); border-bottom:1px solid var(--border); flex-wrap:wrap;
+  }
+  .paint-tool-btn {
+    padding:4px 10px; border-radius:5px; cursor:pointer; font-size:11px;
+    font-family:'Share Tech Mono'; transition:all 0.1s; border:1px solid var(--border);
+    background:rgba(255,255,255,0.04); color:var(--text-dim); white-space:nowrap;
+  }
+  .paint-tool-btn:hover  { background:rgba(0,200,255,0.10); color:var(--text); }
+  .paint-tool-btn.active { background:rgba(0,200,255,0.20); color:var(--accent); border-color:var(--accent); }
+  .paint-sep { width:1px; height:20px; background:var(--border); margin:0 2px; flex-shrink:0; }
+  .paint-size-wrap { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; }
+  .paint-size-wrap input[type=range] { width:70px; accent-color:var(--accent); }
+  .paint-opacity-wrap { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono'; }
+  .paint-opacity-wrap input[type=range] { width:60px; accent-color:var(--accent3); }
+  .paint-body { display:flex; flex:1; overflow:hidden; }
+  .paint-sidebar {
+    width:48px; flex-shrink:0; background:rgba(0,0,0,0.25); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; align-items:center; padding:8px 0; gap:6px; overflow-y:auto;
+  }
+  .paint-color-swatch {
+    width:28px; height:28px; border-radius:5px; cursor:pointer; border:2px solid transparent;
+    transition:transform 0.1s, border-color 0.1s; flex-shrink:0;
+  }
+  .paint-color-swatch:hover { transform:scale(1.15); }
+  .paint-color-swatch.selected { border-color:#fff; transform:scale(1.1); }
+  .paint-color-input { width:28px; height:28px; border-radius:5px; cursor:pointer; border:2px solid var(--border); padding:0; background:none; }
+  .paint-canvas-wrap { flex:1; overflow:hidden; position:relative; background:#1a1a2e; cursor:crosshair; }
+  .paint-canvas-wrap canvas { display:block; }
+  .paint-statusbar {
+    display:flex; justify-content:space-between; align-items:center; padding:3px 10px;
+    background:rgba(0,0,0,0.3); border-top:1px solid var(--border); flex-shrink:0;
+    font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono';
+  }
+</style>
+</head>
+<body>
+
+<!-- Boot Screen -->
+<div id="boot">
+  <div class="boot-logo">ORCHESTRA XG</div>
+  <div class="boot-sub">SYSTEM LOADING...</div>
+  <div class="boot-bar"><div class="boot-fill" id="boot-fill"></div></div>
+  <div class="boot-status" id="boot-status"></div>
+</div>
+
+<!-- Wallpaper -->
+<div id="wallpaper"><canvas id="bg-canvas"></canvas></div>
+
+<!-- Desktop -->
+<div id="desktop">
+  <div class="desktop-icons" id="desktop-icons"></div>
+</div>
+
+<!-- Notification Area -->
+<div id="notif-area" id="notif-area"></div>
+
+<!-- Context Menu -->
+<div id="ctx-menu"></div>
+
+<!-- Taskbar -->
+<div id="taskbar">
+  <div id="start-btn" onclick="toggleStart()">
+    <span class="logo">🎼</span>
+    ORCHESTRA
+  </div>
+  <div id="taskbar-apps"></div>
+  <div id="taskbar-right">
+    <div id="sys-tray">
+      <span class="tray-icon" title="WiFi">📶</span>
+      <span class="tray-icon" title="Sound">🔊</span>
+      <span class="tray-icon" title="Battery">🔋</span>
+    </div>
+    <div id="clock" onclick="openApp('clock-app')"></div>
+  </div>
+</div>
+
+<!-- Start Menu -->
+<div id="start-menu">
+  <div class="sm-header">🎼 ORCHESTRA XG</div>
+  <div class="sm-grid" id="sm-grid"></div>
+  <hr class="sm-divider">
+  <div class="sm-footer">
+    <div class="sm-user">
+      <div class="sm-avatar">👤</div>
+      <div>
+        <div style="font-size:11px;color:var(--text);">User</div>
+        <div style="font-size:9px;color:var(--text-dim);font-family:'Share Tech Mono'">ORCHESTRA XG</div>
+      </div>
+    </div>
+    <div class="sm-power">
+      <button onclick="showNotif('System','Restarting...','🔄')">Restart</button>
+      <button onclick="showNotif('System','Shutting down...','⚡')">Power</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const APPS = [
+  { id:'files',    icon:'📁', name:'Files',       w:480, h:340 },
+  { id:'terminal', icon:'💻', name:'Terminal',    w:520, h:360 },
+  { id:'music',    icon:'🎵', name:'Beats',       w:300, h:440 },
+  { id:'settings', icon:'⚙️', name:'Settings',   w:500, h:420 },
+  { id:'about',    icon:'ℹ️', name:'System Info', w:380, h:380 },
+  { id:'editor',   icon:'📝', name:'Text Editor', w:600, h:440 },
+  { id:'game',     icon:'🎮', name:'XG Runner',   w:620, h:480 },
+];
+
+// Virtual filesystem: each entry has name, icon, type ('folder'|'doc'|'file'), and optional editorKey
+const FS = {
+  '/': [
+    { name:'Documents', icon:'📂', type:'folder' },
+    { name:'Music',     icon:'🎵', type:'folder' },
+    { name:'Downloads', icon:'📥', type:'folder' },
+    { name:'Pictures',  icon:'🖼️', type:'folder' },
+    { name:'Projects',  icon:'📁', type:'folder' },
+    { name:'README.txt',icon:'📄', type:'doc', editorKey:'README.txt' },
+    { name:'config.xg', icon:'🔧', type:'doc', editorKey:'config.xg' },
+    { name:'orchestra.log', icon:'📋', type:'doc', editorKey:'orchestra.log' },
+    { name:'xg_kernel.sys', icon:'⚙️', type:'file' },
+    { name:'netlink.drv',   icon:'🌐', type:'file' },
+  ],
+  '/Documents': [
+    { name:'notes.txt',      icon:'📄', type:'doc', editorKey:'notes.txt' },
+    { name:'todo.txt',       icon:'📄', type:'doc', editorKey:'todo.txt' },
+    { name:'journal.txt',    icon:'📄', type:'doc', editorKey:'journal.txt' },
+    { name:'budget.xg',      icon:'🔧', type:'doc', editorKey:'budget.xg' },
+  ],
+  '/Music': [
+    { name:'playlist.m3u',   icon:'🎵', type:'file' },
+    { name:'favorites.xgm',  icon:'🎵', type:'file' },
+  ],
+  '/Downloads': [
+    { name:'setup.xgpkg',    icon:'📦', type:'file' },
+    { name:'patch_notes.txt',icon:'📄', type:'doc', editorKey:'patch_notes.txt' },
+  ],
+  '/Pictures': [
+    { name:'wallpaper.xgi',  icon:'🖼️', type:'file' },
+    { name:'screenshot.xgi', icon:'🖼️', type:'file' },
+  ],
+  '/Projects': [
+    { name:'main.xg',        icon:'🔧', type:'doc', editorKey:'main.xg' },
+    { name:'build.sh',       icon:'📄', type:'doc', editorKey:'build.sh' },
+    { name:'README.md',      icon:'📄', type:'doc', editorKey:'README.md' },
+  ],
+};
+
+// Extra content for files that don't already exist in editorFiles
+const FS_EXTRA_CONTENT = {
+  'orchestra.log': `[2026-03-25 08:00:01] Orchestra XG boot sequence started
+[2026-03-25 08:00:02] XG Core 5.15.0 initialized
+[2026-03-25 08:00:03] Audio subsystem OK
+[2026-03-25 08:00:04] Virtual filesystem mounted at /
+[2026-03-25 08:00:05] Network daemon started
+[2026-03-25 08:00:06] UI compositor loaded
+[2026-03-25 08:00:07] Session manager active
+[2026-03-25 08:00:08] System ready.
+`,
+  'notes.txt': `My Notes
+========
+
+- Pick up groceries
+- Review Orchestra XG config
+- Update project README
+
+Ideas:
+  * Add more themes to settings
+  * Custom wallpaper support
+`,
+  'todo.txt': `TODO List
+=========
+
+[ ] Finish project proposal
+[ ] Update config.xg settings
+[ ] Back up /Documents folder
+[x] Install Orchestra XG
+[x] Configure network
+`,
+  'journal.txt': `Journal
+=======
+
+March 25, 2026
+--------------
+Got Orchestra XG running today.
+The new UI compositor is much faster.
+Loving the cyan theme.
+`,
+  'budget.xg': `# Budget — March 2026
+# ====================
+
+income:   3200
+rent:    -1100
+food:     -320
+transport: -90
+misc:     -150
+
+balance:  1540
+`,
+  'patch_notes.txt': `Orchestra XG — Patch Notes
+==========================
+
+v1.0.0 (2026-03-25)
+  + Initial release
+  + Text Editor with line numbers
+  + File Explorer with folder navigation
+  + Terminal with built-in commands
+  + Beats music player
+  + Navigator browser
+  + Settings panel
+  + System Info app
+`,
+  'main.xg': `#!/usr/bin/env xgsh
+# Main project entry point
+
+import audio
+import display
+
+func main() {
+  display.init(1920, 1080)
+  audio.init(48000)
+  loop {
+    display.update()
+  }
+}
+
+main()
+`,
+  'build.sh': `#!/bin/bash
+echo "Building Orchestra XG project..."
+xgcc -o main main.xg
+echo "Build complete."
+`,
+  'README.md': `# My Project
+
+A personal Orchestra XG project.
+
+## Setup
+  1. Clone the repo
+  2. Run build.sh
+  3. Execute ./main
+
+## Notes
+Built with xgcc on Orchestra XG 1.0.0
+`,
+};
+
+let filesCurrentPath = '/';
+let filesHistory = ['/'];
+
+const TRACKS = [
+  { num:'01', name:'Orbital Drift',      artist:'XG Synth',   dur:'3:42' },
+  { num:'02', name:'Neon Cascade',       artist:'DataWave',   dur:'4:11' },
+  { num:'03', name:'System Pulse',       artist:'Orchestra',  dur:'2:58' },
+  { num:'04', name:'Dark Matter',        artist:'Void.exe',   dur:'5:03' },
+  { num:'05', name:'Harmonic Protocol', artist:'XG Synth',   dur:'3:25' },
+];
+
+const BOOT_MSGS = [
+  'Initializing Orchestra XG kernel...',
+  'Loading audio subsystem...',
+  'Mounting virtual filesystem...',
+  'Starting network daemon...',
+  'Loading UI compositor...',
+  'Launching session manager...',
+  'System ready.',
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let openWindows = {};
+let focusedWin = null;
+let winZ = 10;
+let isPlaying = false;
+let activeTrack = 0;
+let startOpen = false;
+
+// ============================================================
+// BOOT
+// ============================================================
+(function boot() {
+  const fill = document.getElementById('boot-fill');
+  const status = document.getElementById('boot-status');
+  let step = 0;
+  const total = BOOT_MSGS.length;
+  const interval = setInterval(() => {
+    if (step >= total) {
+      clearInterval(interval);
+      document.getElementById('boot').style.transition='opacity 0.5s';
+      document.getElementById('boot').style.opacity='0';
+      setTimeout(()=>{ document.getElementById('boot').style.display='none'; initDesktop(); }, 500);
+      return;
+    }
+    status.textContent = BOOT_MSGS[step];
+    fill.style.width = ((step+1)/total*100) + '%';
+    step++;
+  }, 350);
+})();
+
+// ============================================================
+// INIT
+// ============================================================
+function initDesktop() {
+  lsLoad();          // restore saved files & FS entries
+  lsLoadSettings();  // restore saved settings and apply accent
+  if (sysState.accentColor !== '#00c8ff') {
+    document.documentElement.style.setProperty('--accent', sysState.accentColor);
+    document.documentElement.style.setProperty('--glow', `0 0 16px ${sysState.accentColor}55`);
+  }
+  if (!sysState.wallpaper) {
+    const c = document.getElementById('bg-canvas');
+    if (c) c.style.opacity = '0';
+    document.getElementById('wallpaper').style.background = '#0a0c10';
+  }
+  if (!sysState.darkMode) {
+    document.documentElement.style.setProperty('--bg', '#d0dde8');
+    document.documentElement.style.setProperty('--text', '#1a2a36');
+    document.documentElement.style.setProperty('--panel', 'rgba(220,232,245,0.95)');
+  }
+  if (sysState.fontSize !== 'Normal') {
+    const sizes = { Small:'11px', Normal:'13px', Large:'15px' };
+    document.body.style.fontSize = sizes[sysState.fontSize] || '13px';
+  }
+  buildDesktopIcons();
+  buildStartMenu();
+  startClock();
+  startBgCanvas();
+  document.addEventListener('click', handleGlobalClick);
+  document.addEventListener('contextmenu', handleContextMenu);
+  setTimeout(()=> showNotif('Orchestra XG','Welcome back, User 👤','🎼'), 400);
+  setTimeout(()=> showNotif('System Update','All packages up to date.','✅'), 1800);
+}
+
+function buildDesktopIcons() {
+  const c = document.getElementById('desktop-icons');
+  APPS.forEach(app => {
+    const el = document.createElement('div');
+    el.className = 'd-icon';
+    el.innerHTML = `<div class="ico" style="background:rgba(0,200,255,0.06)">${app.icon}</div><span>${app.name}</span>`;
+    el.ondblclick = () => openApp(app.id);
+    c.appendChild(el);
+  });
+}
+
+function buildStartMenu() {
+  const g = document.getElementById('sm-grid');
+  APPS.forEach(app => {
+    const el = document.createElement('div');
+    el.className = 'sm-app';
+    el.innerHTML = `<span class="sm-ico">${app.icon}</span><span class="sm-label">${app.name}</span>`;
+    el.onclick = () => { openApp(app.id); closeStart(); };
+    g.appendChild(el);
+  });
+}
+
+// ============================================================
+// CLOCK — defined in SETTINGS section below
+// ============================================================
+
+// ============================================================
+// BACKGROUND CANVAS — Deep Paint Splash
+// ============================================================
+// ============================================================
+// BACKGROUND CANVAS — Flowing Abstract Waves
+// ============================================================
+function startBgCanvas() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    drawBackground();
+  }
+
+  // Load and draw the flowing abstract background
+  const bgImage = new Image();
+  bgImage.onload = () => drawBackground();
+  bgImage.src = '/mnt/user-data/uploads/preview.webp';
+
+  function drawBackground() {
+    ctx.clearRect(0, 0, W, H);
+    
+    if (bgImage.complete && bgImage.naturalWidth !== 0) {
+      // Draw the image to fill the entire screen
+      const imgAspect = bgImage.naturalWidth / bgImage.naturalHeight;
+      const screenAspect = W / H;
+      
+      let drawW, drawH, drawX, drawY;
+      
+      if (imgAspect > screenAspect) {
+        // Image is wider - fit to height
+        drawH = H;
+        drawW = H * imgAspect;
+        drawX = (W - drawW) / 2;
+        drawY = 0;
+      } else {
+        // Image is taller - fit to width
+        drawW = W;
+        drawH = W / imgAspect;
+        drawX = 0;
+        drawY = (H - drawH) / 2;
+      }
+      
+      ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
+      
+      // Add subtle animated overlay effects
+      addFlowingOverlay();
+    } else {
+      // Fallback gradient while image loads
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#2d1b69');
+      grad.addColorStop(0.3, '#8b5cf6');
+      grad.addColorStop(0.7, '#ec4899');
+      grad.addColorStop(1, '#f97316');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // Animated floating particles that complement the flowing theme
+  const particles = Array.from({length: 35}, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: 1 + Math.random() * 3,
+    vx: (Math.random() - 0.5) * 0.5,
+    vy: (Math.random() - 0.5) * 0.3,
+    alpha: 0.1 + Math.random() * 0.4,
+    hue: Math.random() * 360,
+    pulse: Math.random() * Math.PI * 2,
+    pulseSpeed: 0.01 + Math.random() * 0.02
+  }));
+
+  function addFlowingOverlay() {
+    const time = Date.now() * 0.001;
+    
+    // Subtle flowing wave overlay
+    const overlayGrad = ctx.createLinearGradient(
+      W * 0.3 + Math.sin(time * 0.5) * W * 0.2, 
+      H * 0.2,
+      W * 0.7 + Math.cos(time * 0.3) * W * 0.2, 
+      H * 0.8
+    );
+    overlayGrad.addColorStop(0, 'rgba(147, 51, 234, 0.1)');
+    overlayGrad.addColorStop(0.5, 'rgba(236, 72, 153, 0.08)');
+    overlayGrad.addColorStop(1, 'rgba(249, 115, 22, 0.06)');
+    
+    ctx.fillStyle = overlayGrad;
+    ctx.fillRect(0, 0, W, H);
+    
+    // Animated particles
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.pulse += p.pulseSpeed;
+      
+      // Wrap around edges
+      if (p.x < 0) p.x = W;
+      if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H;
+      if (p.y > H) p.y = 0;
+      
+      const pulseAlpha = 0.5 + 0.5 * Math.sin(p.pulse);
+      const alpha = p.alpha * pulseAlpha;
+      
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${p.hue}, 70%, 70%, ${alpha})`;
+      ctx.fill();
+    });
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Animation loop
+  function animate() {
+    if (bgImage.complete && bgImage.naturalWidth !== 0) {
+      // Only redraw overlay, not the full background
+      drawBackground();
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+// ============================================================
+// WINDOWS
+// ============================================================
+function openApp(id) {
+  if (openWindows[id]) {
+    if (openWindows[id].minimized) {
+      openWindows[id].minimized = false;
+      openWindows[id].el.classList.remove('minimized');
+    }
+    focusWindow(id); return;
+  }
+  const app = APPS.find(a=>a.id===id);
+  if (!app) return;
+
+  const el = document.createElement('div');
+  el.className = 'window focused';
+  el.id = 'win-'+id;
+  el.style.width = app.w+'px';
+  el.style.height = app.h+'px';
+  el.style.left = (80 + Math.random()*120)+'px';
+  el.style.top  = (60 + Math.random()*80)+'px';
+  el.style.zIndex = ++winZ;
+
+  el.innerHTML = `
+    <div class="win-titlebar" id="tb-${id}">
+      <div class="win-controls">
+        <div class="win-btn close" onclick="closeWindow('${id}')"></div>
+        <div class="win-btn minimize" onclick="minimizeWindow('${id}')"></div>
+        <div class="win-btn maximize" onclick="maximizeWindow('${id}')"></div>
+      </div>
+      <div class="win-title">${app.icon} ${app.name.toUpperCase()}</div>
+    </div>
+    <div class="win-content">${buildAppContent(id)}</div>
+  `;
+
+  document.getElementById('desktop').appendChild(el);
+  makeDraggable(el, document.getElementById('tb-'+id));
+  el.addEventListener('mousedown', ()=>focusWindow(id));
+
+  openWindows[id] = { el, minimized:false, app };
+  focusWindow(id);
+  updateTaskbar();
+
+  if (id==='terminal') initTerminal(id);
+  if (id==='music') initMusic();
+  if (id==='settings') initSettings();
+  if (id==='editor') editorInit();
+  if (id==='files') { filesCurrentPath='/'; filesHistory=['/']; setTimeout(filesRender, 60); }
+  if (id==='game') setTimeout(initGame, 60);
+}
+
+function buildAppContent(id) {
+  switch(id) {
+    case 'files': return buildFiles();
+    case 'terminal': return `<div class="terminal-app"><div class="terminal-output" id="term-out"></div><div class="terminal-input-row"><span class="terminal-prompt">xg@orchestra:~$</span><input class="terminal-input" id="term-in" autocomplete="off" spellcheck="false"></div></div>`;
+    case 'music': return buildMusic();
+    case 'settings': return buildSettings();
+    case 'about': return buildAbout();
+    case 'editor': return buildEditor();
+    case 'game': return buildGame();
+    default: return `<div style="padding:20px;color:var(--text-dim)">App content</div>`;
+  }
+}
+
+function buildFiles() {
+  return `<div class="files-app" id="files-app">
+    <div class="files-toolbar">
+      <button onclick="filesNavBack()">⬅</button>
+      <button onclick="filesNavUp()">⬆</button>
+      <input id="files-path-input" value="/" readonly>
+      <button onclick="filesRefresh()">🔄</button>
+    </div>
+    <div class="files-path" id="files-breadcrumb">/ home / user</div>
+    <div class="files-grid" id="files-grid"></div>
+  </div>`;
+}
+
+function filesRender() {
+  const grid = document.getElementById('files-grid');
+  const pathInput = document.getElementById('files-path-input');
+  const breadcrumb = document.getElementById('files-breadcrumb');
+  if (!grid) return;
+
+  const entries = FS[filesCurrentPath] || [];
+  pathInput.value = '/home/user' + (filesCurrentPath === '/' ? '' : filesCurrentPath);
+
+  // Breadcrumb
+  const parts = filesCurrentPath === '/' ? ['/'] : ['/', ...filesCurrentPath.slice(1).split('/')];
+  breadcrumb.textContent = parts.join(' / ');
+
+  grid.innerHTML = entries.map(f => {
+    const openable = f.type === 'doc';
+    const isFolder = f.type === 'folder';
+    const hint = openable ? 'title="Double-click to open in Text Editor"' : (isFolder ? 'title="Double-click to open folder"' : '');
+    const action = isFolder
+      ? `filesEnter('${filesCurrentPath === '/' ? '' : filesCurrentPath}/${f.name}')`
+      : openable
+        ? `filesOpenDoc('${f.editorKey}', '${f.name}')`
+        : `showNotif('Files','Cannot open: ${f.name}','⚠️')`;
+    return `<div class="file-item" ${hint} ondblclick="${action}" title="${f.name}">
+      <span class="f-ico">${f.icon}</span>
+      <span class="f-name">${f.name}</span>
+    </div>`;
+  }).join('') || `<div style="padding:20px;color:var(--text-dim);font-size:12px;font-family:'Share Tech Mono'">Empty folder</div>`;
+}
+
+function filesEnter(path) {
+  if (!FS[path]) { showNotif('Files', 'Folder not found', '⚠️'); return; }
+  filesHistory.push(filesCurrentPath);
+  filesCurrentPath = path;
+  filesRender();
+}
+
+function filesNavBack() {
+  if (filesHistory.length > 1) {
+    filesCurrentPath = filesHistory.pop();
+    filesRender();
+  }
+}
+
+function filesNavUp() {
+  if (filesCurrentPath === '/') return;
+  const parent = filesCurrentPath.split('/').slice(0, -1).join('/') || '/';
+  filesHistory.push(filesCurrentPath);
+  filesCurrentPath = parent;
+  filesRender();
+}
+
+function filesRefresh() { filesRender(); }
+
+function filesOpenDoc(editorKey, fileName) {
+  // Seed content if not already in editorFiles
+  if (!(editorKey in editorFiles)) {
+    editorFiles[editorKey] = FS_EXTRA_CONTENT[editorKey] || `# ${fileName}\n\n`;
+  }
+  // Open or focus editor
+  if (openWindows['editor']) {
+    // Switch to file in already-open editor
+    editorCurrentFile = editorKey;
+    const ta = document.getElementById('editor-ta');
+    if (ta) ta.value = editorFiles[editorKey];
+    const lbl = document.getElementById('ed-file-lbl');
+    if (lbl) lbl.textContent = '📄 ' + editorKey;
+    const sel = document.getElementById('editor-file-sel');
+    if (sel) {
+      // Add option if missing
+      if (![...sel.options].some(o => o.value === editorKey)) {
+        const opt = document.createElement('option');
+        opt.value = editorKey; opt.textContent = editorKey;
+        sel.appendChild(opt);
+      }
+      sel.value = editorKey;
+    }
+    editorSaved = true;
+    const savedLbl = document.getElementById('ed-saved-lbl');
+    if (savedLbl) { savedLbl.textContent = 'Saved'; savedLbl.classList.remove('editor-unsaved'); }
+    editorUpdateLines(); editorUpdateStatus();
+    if (openWindows['editor'].minimized) {
+      openWindows['editor'].minimized = false;
+      openWindows['editor'].el.classList.remove('minimized');
+    }
+    focusWindow('editor');
+  } else {
+    // Open editor fresh, then load file
+    editorCurrentFile = editorKey;
+    openApp('editor');
+  }
+  showNotif('Text Editor', 'Opened: ' + fileName, '📄');
+}
+
+// Sync a saved editor file into the /Documents FS folder
+function fsSyncToDocuments(name) {
+  // Determine icon by extension
+  const ext = name.split('.').pop().toLowerCase();
+  const icon = ['sh','xg','xgsh','md'].includes(ext) ? '🔧' : '📄';
+
+  // Add to /Documents if not already present
+  if (!FS['/Documents'].some(f => f.name === name)) {
+    FS['/Documents'].push({ name, icon, type:'doc', editorKey: name });
+  }
+
+  // Also add to root if it's one of the "root-level" files (not a new untitled)
+  // New files always go to /Documents only — no-op for root
+
+  // If the file explorer is open and currently showing /Documents, re-render it live
+  if (openWindows['files'] && filesCurrentPath === '/Documents') {
+    filesRender();
+  }
+}
+
+function buildMusic() {
+  const trackList = TRACKS.map((t,i)=>`
+    <div class="track-item ${i===0?'active':''}" id="track-${i}" onclick="selectTrack(${i})">
+      <span class="track-num">${t.num}</span>
+      <span class="track-name">${t.name}</span>
+      <span class="track-dur">${t.dur}</span>
+    </div>`).join('');
+  return `<div class="music-app">
+    <div class="music-header">
+      <div class="music-art" id="music-art">🎵</div>
+      <div class="music-title" id="music-title">${TRACKS[0].name}</div>
+      <div class="music-artist" id="music-artist">${TRACKS[0].artist}</div>
+      <div id="music-viz" style="display:flex;gap:3px;align-items:flex-end;justify-content:center;height:28px;margin-top:6px">
+        ${Array.from({length:16},(_,i)=>`<div id="vbar-${i}" style="width:6px;background:var(--accent);border-radius:2px 2px 0 0;height:3px;transition:height 0.1s;opacity:0.7"></div>`).join('')}
+      </div>
+    </div>
+    <div class="music-progress">
+      <div class="progress-bar" id="progress-bar-click" style="cursor:pointer" onclick="musicSeek(event)"><div class="progress-fill" id="prog-fill"></div></div>
+      <div class="progress-times"><span id="m-cur">0:00</span><span id="m-dur">${TRACKS[0].dur}</span></div>
+    </div>
+    <div class="music-controls">
+      <div class="music-btn" onclick="prevTrack()">⏮</div>
+      <div class="music-btn play-btn" id="play-btn" onclick="togglePlay()">▶</div>
+      <div class="music-btn" onclick="nextTrack()">⏭</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;padding:0 4px">
+      <span style="font-size:12px">🔈</span>
+      <input type="range" min="0" max="100" value="${sysState.masterVol}" style="flex:1;accent-color:var(--accent)" oninput="musicSetVol(this.value)">
+      <span style="font-size:12px">🔊</span>
+    </div>
+    <div class="music-tracks">${trackList}</div>
+  </div>`;
+}
+
+function buildSettings() {
+  const tabs = ['🖥 Display','🔊 Audio','🌐 Network','⌨ Input','🔒 Privacy','🎨 Theme'];
+  return `<div class="settings-app">
+    <div class="settings-sidebar">
+      ${tabs.map((s,i)=>`<div class="settings-nav ${i===0?'active':''}" onclick="setSettingsTab(this,'${s}')">${s}</div>`).join('')}
+    </div>
+    <div class="settings-content" id="settings-content"></div>
+  </div>`;
+}
+
+function buildAbout() {
+  return `<div class="about-app">
+    <div class="about-logo">
+      <div class="about-logo-icon">🎼</div>
+      <div>
+        <div class="about-name">ORCHESTRA XG</div>
+        <div class="about-ver">Version 1.0.0 • Build 2600</div>
+      </div>
+    </div>
+    <div class="about-info">
+      ${[
+        ['Kernel','XG Core 5.15.0'],['Architecture','x86_64'],['Memory','8.0 GB'],
+        ['Storage','256 GB NVMe'],['Display','1920×1080 @ 60Hz'],['Shell','xgsh 2.1'],
+        ['Compositor','Orchestra WM 1.0'],['Theme','Cyan Dark'],
+      ].map(([k,v])=>`<div class="info-row"><span class="info-key">${k}</span><span class="info-val">${v}</span></div>`).join('')}
+    </div>
+    <div class="about-bar">
+      <div class="bar-label"><span>CPU Usage</span><span>23%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:23%"></div></div>
+    </div>
+    <div class="about-bar">
+      <div class="bar-label"><span>RAM</span><span>2.1 / 8.0 GB</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:26%"></div></div>
+    </div>
+    <div class="about-bar">
+      <div class="bar-label"><span>Disk</span><span>42 / 256 GB</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:16%"></div></div>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// PERSISTENCE — localStorage
+// ============================================================
+const LS_FILES_KEY   = 'xg_editor_files';
+const LS_FS_DOCS_KEY = 'xg_fs_documents';
+const LS_SETTINGS_KEY = 'xg_settings';
+
+function lsSave() {
+  try {
+    localStorage.setItem(LS_FILES_KEY, JSON.stringify(editorFiles));
+    // Save only user-created /Documents entries (exclude the built-in seeded ones)
+    const userDocs = FS['/Documents'].map(f => ({ name: f.name, icon: f.icon }));
+    localStorage.setItem(LS_FS_DOCS_KEY, JSON.stringify(userDocs));
+  } catch(e) { console.warn('XG: localStorage save failed', e); }
+}
+
+function lsLoad() {
+  try {
+    const savedFiles = localStorage.getItem(LS_FILES_KEY);
+    if (savedFiles) {
+      const parsed = JSON.parse(savedFiles);
+      Object.assign(editorFiles, parsed);
+    }
+    const savedDocs = localStorage.getItem(LS_FS_DOCS_KEY);
+    if (savedDocs) {
+      const docs = JSON.parse(savedDocs);
+      docs.forEach(d => {
+        if (!FS['/Documents'].some(f => f.name === d.name)) {
+          FS['/Documents'].push({ name: d.name, icon: d.icon, type: 'doc', editorKey: d.name });
+        }
+      });
+    }
+  } catch(e) { console.warn('XG: localStorage load failed', e); }
+}
+
+function lsSaveSettings() {
+  try { localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(sysState)); } catch(e) {}
+}
+
+function lsLoadSettings() {
+  try {
+    const s = localStorage.getItem(LS_SETTINGS_KEY);
+    if (s) Object.assign(sysState, JSON.parse(s));
+  } catch(e) {}
+}
+
+function lsClearAll() {
+  try {
+    localStorage.removeItem(LS_FILES_KEY);
+    localStorage.removeItem(LS_FS_DOCS_KEY);
+    localStorage.removeItem(LS_SETTINGS_KEY);
+    showNotif('Privacy', 'All saved data cleared. Reload to reset.', '🧹');
+  } catch(e) {}
+}
+
+// ============================================================
+// TEXT EDITOR
+// ============================================================
+const editorFiles = {
+  'untitled.txt': '',
+  'README.txt': `Orchestra XG — Text Editor
+==========================
+Welcome to Notepad XG, the built-in text editor.
+
+Features:
+  • Syntax-aware monospace editing
+  • Line numbers
+  • Word count & cursor position
+  • New, Open, Save, Close
+  • Bold / Italic / Underline formatting
+  • Font and size selection
+
+Use File menu or toolbar buttons to get started.
+`,
+  'config.xg': `# Orchestra XG Configuration
+# ==============================
+
+[system]
+theme      = cyan-dark
+animations = true
+font       = Share Tech Mono
+
+[audio]
+master_vol = 80
+startup_sfx = true
+
+[network]
+wifi    = enabled
+vpn     = disabled
+`,
+};
+let editorCurrentFile = 'untitled.txt';
+let editorSaved = true;
+let editorDropdownOpen = null;
+
+function buildEditor() {
+  const fileOpts = Object.keys(editorFiles).map(f=>`<option>${f}</option>`).join('');
+  return `<div class="editor-app" id="editor-app">
+    <div class="editor-menubar">
+      <div style="position:relative">
+        <button class="editor-menu-btn" onclick="editorMenu(event,'file-dd')">File</button>
+        <div class="editor-dropdown" id="file-dd">
+          <div class="editor-dd-item" onclick="editorNewFile()"><span>New</span><span class="editor-dd-key">Ctrl+N</span></div>
+          <div class="editor-dd-sep"></div>
+          <div class="editor-dd-item" onclick="editorOpenFile()"><span>Open...</span><span class="editor-dd-key">Ctrl+O</span></div>
+          <div class="editor-dd-sep"></div>
+          <div class="editor-dd-item" onclick="editorSaveFile()"><span>Save</span><span class="editor-dd-key">Ctrl+S</span></div>
+          <div class="editor-dd-item" onclick="editorSaveAs()"><span>Save As...</span><span class="editor-dd-key">Ctrl+Shift+S</span></div>
+          <div class="editor-dd-sep"></div>
+          <div class="editor-dd-item" onclick="closeWindow('editor')"><span>Close</span></div>
+        </div>
+      </div>
+      <div style="position:relative">
+        <button class="editor-menu-btn" onclick="editorMenu(event,'edit-dd')">Edit</button>
+        <div class="editor-dropdown" id="edit-dd">
+          <div class="editor-dd-item" onclick="document.execCommand('undo')"><span>Undo</span><span class="editor-dd-key">Ctrl+Z</span></div>
+          <div class="editor-dd-item" onclick="document.execCommand('redo')"><span>Redo</span><span class="editor-dd-key">Ctrl+Y</span></div>
+          <div class="editor-dd-sep"></div>
+          <div class="editor-dd-item" onclick="editorSelectAll()"><span>Select All</span><span class="editor-dd-key">Ctrl+A</span></div>
+          <div class="editor-dd-sep"></div>
+          <div class="editor-dd-item" onclick="editorWordWrap()"><span id="wrap-label">Word Wrap ✓</span></div>
+        </div>
+      </div>
+      <div style="position:relative">
+        <button class="editor-menu-btn" onclick="editorMenu(event,'view-dd')">View</button>
+        <div class="editor-dropdown" id="view-dd">
+          <div class="editor-dd-item" onclick="editorToggleLines()"><span id="lines-label">Line Numbers ✓</span></div>
+          <div class="editor-dd-item" onclick="editorInsertTimestamp()"><span>Insert Timestamp</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="editor-toolbar">
+      <select class="editor-font-sel" id="editor-font" onchange="editorChangeFont(this.value)">
+        <option value="'Share Tech Mono'">Share Tech Mono</option>
+        <option value="monospace">Monospace</option>
+        <option value="'Courier New'">Courier New</option>
+        <option value="'Exo 2'">Exo 2</option>
+        <option value="Georgia">Georgia</option>
+      </select>
+      <select class="editor-size-sel" id="editor-size" onchange="editorChangeSize(this.value)">
+        ${[10,11,12,13,14,16,18,20,24].map(s=>`<option ${s===13?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <div class="editor-tool-sep"></div>
+      <button class="editor-tool-btn" title="Bold" onclick="editorFormat('bold')"><b>B</b></button>
+      <button class="editor-tool-btn" title="Italic" onclick="editorFormat('italic')"><i>I</i></button>
+      <button class="editor-tool-btn" title="Underline" onclick="editorFormat('underline')"><u>U</u></button>
+      <div class="editor-tool-sep"></div>
+      <button class="editor-tool-btn" title="New" onclick="editorNewFile()">⊕ New</button>
+      <button class="editor-tool-btn" title="Save" onclick="editorSaveFile()">💾 Save</button>
+      <div class="editor-tool-sep"></div>
+      <select class="editor-font-sel" id="editor-file-sel" onchange="editorSwitchFile(this.value)">${fileOpts}</select>
+    </div>
+    <div class="editor-body">
+      <div class="editor-lines" id="editor-lines">1</div>
+      <textarea class="editor-textarea" id="editor-ta"
+        spellcheck="false"
+        onkeydown="editorKeyDown(event)"
+        oninput="editorUpdate()"
+        onscroll="editorSyncScroll()">${editorFiles[editorCurrentFile]}</textarea>
+    </div>
+    <div class="editor-statusbar">
+      <div class="editor-status-left">
+        <span class="editor-status-item" id="ed-file-lbl">📄 ${editorCurrentFile}</span>
+        <span class="editor-status-item" id="ed-saved-lbl">Saved</span>
+        <span class="editor-status-item">Ln <span id="ed-ln">1</span>, Col <span id="ed-col">1</span></span>
+        <span class="editor-status-item">Words: <span id="ed-words">0</span></span>
+      </div>
+      <div>Chars: <span id="ed-chars" style="color:var(--accent)">0</span></div>
+    </div>
+  </div>`;
+}
+
+function editorInit() {
+  setTimeout(()=>{
+    const ta = document.getElementById('editor-ta');
+    if (!ta) return;
+    // Load correct file (may have been set by filesOpenDoc before window opened)
+    ta.value = editorFiles[editorCurrentFile] || '';
+    // Populate file selector with all known files
+    const sel = document.getElementById('editor-file-sel');
+    if (sel) {
+      sel.innerHTML = '';
+      Object.keys(editorFiles).forEach(k => {
+        const opt = document.createElement('option');
+        opt.value = k; opt.textContent = k;
+        if (k === editorCurrentFile) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+    const lbl = document.getElementById('ed-file-lbl');
+    if (lbl) lbl.textContent = '📄 ' + editorCurrentFile;
+    editorUpdateLines();
+    editorUpdateStatus();
+    ta.addEventListener('keyup', editorUpdateStatus);
+    ta.addEventListener('click', editorUpdateStatus);
+    ta.addEventListener('scroll', editorSyncScroll);
+  }, 80);
+}
+
+function editorMenu(e, id) {
+  e.stopPropagation();
+  const dd = document.getElementById(id);
+  if (!dd) return;
+  const wasOpen = dd.classList.contains('open');
+  document.querySelectorAll('.editor-dropdown').forEach(d=>d.classList.remove('open'));
+  if (!wasOpen) dd.classList.add('open');
+}
+
+function editorCloseDropdowns() {
+  document.querySelectorAll('.editor-dropdown').forEach(d=>d.classList.remove('open'));
+}
+
+function editorKeyDown(e) {
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key==='s') { e.preventDefault(); editorSaveFile(); }
+    if (e.key==='n') { e.preventDefault(); editorNewFile(); }
+  }
+  if (e.key==='Tab') {
+    e.preventDefault();
+    const ta=document.getElementById('editor-ta');
+    const s=ta.selectionStart, end=ta.selectionEnd;
+    ta.value = ta.value.substring(0,s)+'  '+ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = s+2;
+  }
+  editorMarkUnsaved();
+}
+
+function editorUpdate() { editorUpdateLines(); editorUpdateStatus(); editorMarkUnsaved(); }
+
+function editorUpdateLines() {
+  const ta=document.getElementById('editor-ta');
+  const lines=document.getElementById('editor-lines');
+  if (!ta||!lines) return;
+  const count=(ta.value.match(/\n/g)||[]).length+1;
+  lines.innerHTML=Array.from({length:count},(_,i)=>i+1).join('<br>');
+}
+
+function editorSyncScroll() {
+  const ta=document.getElementById('editor-ta');
+  const lines=document.getElementById('editor-lines');
+  if (ta&&lines) lines.scrollTop=ta.scrollTop;
+}
+
+function editorUpdateStatus() {
+  const ta=document.getElementById('editor-ta');
+  if (!ta) return;
+  const v=ta.value;
+  const before=v.substring(0,ta.selectionStart);
+  const lines=before.split('\n');
+  document.getElementById('ed-ln').textContent=lines.length;
+  document.getElementById('ed-col').textContent=lines[lines.length-1].length+1;
+  document.getElementById('ed-words').textContent=(v.trim()===''?0:v.trim().split(/\s+/).length);
+  document.getElementById('ed-chars').textContent=v.length;
+}
+
+function editorMarkUnsaved() {
+  editorSaved=false;
+  const lbl=document.getElementById('ed-saved-lbl');
+  if (lbl) { lbl.textContent='● Unsaved'; lbl.classList.add('editor-unsaved'); }
+}
+
+function editorSaveFile() {
+  const ta=document.getElementById('editor-ta');
+  if (!ta) return;
+  editorFiles[editorCurrentFile]=ta.value;
+  editorSaved=true;
+  const lbl=document.getElementById('ed-saved-lbl');
+  if (lbl) { lbl.textContent='Saved'; lbl.classList.remove('editor-unsaved'); }
+  fsSyncToDocuments(editorCurrentFile);
+  lsSave();
+  showNotif('Text Editor', `Saved: ${editorCurrentFile}`, '💾');
+}
+
+function editorNewFile() {
+  const name='untitled-'+Date.now()+'.txt';
+  editorFiles[name]='';
+  editorCurrentFile=name;
+  const ta=document.getElementById('editor-ta');
+  if (ta) ta.value='';
+  const sel=document.getElementById('editor-file-sel');
+  if (sel) { const opt=document.createElement('option'); opt.value=name; opt.textContent=name; sel.appendChild(opt); sel.value=name; }
+  const fileLbl=document.getElementById('ed-file-lbl');
+  if (fileLbl) fileLbl.textContent='📄 '+name;
+  editorSaved=true;
+  const lbl=document.getElementById('ed-saved-lbl');
+  if (lbl) { lbl.textContent='Saved'; lbl.classList.remove('editor-unsaved'); }
+  fsSyncToDocuments(name);
+  lsSave();
+  editorUpdateLines(); editorUpdateStatus();
+  showNotif('Text Editor','New file created in /Documents','📄');
+}
+
+function editorOpenFile() {
+  showNotif('Text Editor','Use the file selector in the toolbar','📂');
+}
+
+function editorSwitchFile(name) {
+  if (!editorFiles[name] && editorFiles[name]!=='') return;
+  const ta=document.getElementById('editor-ta');
+  if (!editorSaved) editorFiles[editorCurrentFile]=ta.value;
+  editorCurrentFile=name;
+  if (ta) ta.value=editorFiles[name];
+  const fileLbl=document.getElementById('ed-file-lbl');
+  if (fileLbl) fileLbl.textContent='📄 '+name;
+  editorSaved=true;
+  const lbl=document.getElementById('ed-saved-lbl');
+  if (lbl) { lbl.textContent='Saved'; lbl.classList.remove('editor-unsaved'); }
+  editorUpdateLines(); editorUpdateStatus();
+}
+
+function editorSaveAs() {
+  const name=prompt('Save as:', editorCurrentFile);
+  if (!name) return;
+  editorFiles[name]=(document.getElementById('editor-ta')||{}).value||'';
+  editorCurrentFile=name;
+  const sel=document.getElementById('editor-file-sel');
+  if (sel) {
+    if (![...sel.options].some(o=>o.value===name)) {
+      const opt=document.createElement('option'); opt.value=name; opt.textContent=name; sel.appendChild(opt);
+    }
+    sel.value=name;
+  }
+  const fileLbl=document.getElementById('ed-file-lbl');
+  if (fileLbl) fileLbl.textContent='📄 '+name;
+  editorSaved=true;
+  const lbl=document.getElementById('ed-saved-lbl');
+  if (lbl) { lbl.textContent='Saved'; lbl.classList.remove('editor-unsaved'); }
+  fsSyncToDocuments(name);
+  lsSave();
+  showNotif('Text Editor','Saved as: '+name+' → /Documents','💾');
+}
+
+function editorSelectAll() {
+  const ta=document.getElementById('editor-ta');
+  if (ta) { ta.focus(); ta.select(); }
+}
+
+let editorWordWrapOn=true;
+function editorWordWrap() {
+  editorWordWrapOn=!editorWordWrapOn;
+  const ta=document.getElementById('editor-ta');
+  if (ta) ta.style.whiteSpace=editorWordWrapOn?'pre-wrap':'pre';
+  document.getElementById('wrap-label').textContent='Word Wrap '+(editorWordWrapOn?'✓':'');
+  editorCloseDropdowns();
+}
+
+let editorLinesOn=true;
+function editorToggleLines() {
+  editorLinesOn=!editorLinesOn;
+  const ln=document.getElementById('editor-lines');
+  if (ln) ln.style.display=editorLinesOn?'':'none';
+  document.getElementById('lines-label').textContent='Line Numbers '+(editorLinesOn?'✓':'');
+  editorCloseDropdowns();
+}
+
+function editorInsertTimestamp() {
+  const ta=document.getElementById('editor-ta');
+  if (!ta) return;
+  const ts=new Date().toLocaleString();
+  const s=ta.selectionStart;
+  ta.value=ta.value.substring(0,s)+ts+ta.value.substring(ta.selectionEnd);
+  ta.selectionStart=ta.selectionEnd=s+ts.length;
+  editorMarkUnsaved(); editorUpdateLines(); editorUpdateStatus();
+  editorCloseDropdowns();
+}
+
+function editorChangeFont(f) {
+  const ta=document.getElementById('editor-ta');
+  if (ta) ta.style.fontFamily=f;
+}
+
+function editorChangeSize(s) {
+  const ta=document.getElementById('editor-ta');
+  if (ta) { ta.style.fontSize=s+'px'; editorUpdateLines(); }
+}
+
+function editorFormat(cmd) {
+  showNotif('Text Editor','Formatting: '+cmd+' (use Ctrl+B/I/U in textarea)','✏️');
+}
+
+// ============================================================
+// WINDOW MANAGEMENT
+// ============================================================
+function focusWindow(id) {
+  Object.values(openWindows).forEach(w=>w.el.classList.remove('focused'));
+  if (openWindows[id]) {
+    openWindows[id].el.classList.add('focused');
+    openWindows[id].el.style.zIndex = ++winZ;
+    focusedWin = id;
+    updateTaskbar();
+  }
+}
+
+function closeWindow(id) {
+  if (!openWindows[id]) return;
+  if (id === 'game') stopGame();
+  openWindows[id].el.style.transition='opacity 0.15s,transform 0.15s';
+  openWindows[id].el.style.opacity='0';
+  openWindows[id].el.style.transform='scale(0.93)';
+  setTimeout(()=>{ openWindows[id].el.remove(); delete openWindows[id]; updateTaskbar(); }, 150);
+}
+
+function minimizeWindow(id) {
+  if (!openWindows[id]) return;
+  openWindows[id].el.classList.add('minimized');
+  openWindows[id].minimized = true;
+  updateTaskbar();
+}
+
+function maximizeWindow(id) {
+  if (!openWindows[id]) return;
+  const el = openWindows[id].el;
+  if (el.dataset.maximized) {
+    el.style.width = openWindows[id].app.w+'px';
+    el.style.height = openWindows[id].app.h+'px';
+    el.style.left = '80px'; el.style.top='60px';
+    delete el.dataset.maximized;
+  } else {
+    el.style.width='calc(100vw - 2px)';
+    el.style.height='calc(100vh - var(--taskbar-h) - 2px)';
+    el.style.left='0'; el.style.top='0';
+    el.dataset.maximized='1';
+  }
+}
+
+function makeDraggable(win, handle) {
+  let ox,oy,sx,sy,dragging=false;
+  handle.addEventListener('mousedown', e=>{
+    if (e.target.classList.contains('win-btn')) return;
+    dragging=true; sx=e.clientX; sy=e.clientY;
+    ox=parseInt(win.style.left)||0; oy=parseInt(win.style.top)||0;
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', e=>{
+    if (!dragging) return;
+    win.style.left=(ox+(e.clientX-sx))+'px';
+    win.style.top=Math.max(0,(oy+(e.clientY-sy)))+'px';
+  });
+  document.addEventListener('mouseup', ()=>dragging=false);
+}
+
+function updateTaskbar() {
+  const c = document.getElementById('taskbar-apps');
+  c.innerHTML='';
+  Object.entries(openWindows).forEach(([id,w])=>{
+    const btn = document.createElement('div');
+    btn.className='tb-app'+(focusedWin===id?' active':'');
+    btn.innerHTML=`<span class="tb-ico">${w.app.icon}</span><span class="tb-title">${w.app.name}</span>`;
+    btn.onclick=()=>{
+      if (w.minimized) { w.minimized=false; w.el.classList.remove('minimized'); focusWindow(id); }
+      else if (focusedWin===id) minimizeWindow(id);
+      else focusWindow(id);
+    };
+    c.appendChild(btn);
+  });
+}
+
+// ============================================================
+// START MENU
+// ============================================================
+function toggleStart() {
+  startOpen=!startOpen;
+  document.getElementById('start-menu').classList.toggle('open',startOpen);
+}
+function closeStart() { startOpen=false; document.getElementById('start-menu').classList.remove('open'); }
+
+// ============================================================
+// TERMINAL
+// ============================================================
+function initTerminal(id) {
+  const out = document.getElementById('term-out');
+  const inp = document.getElementById('term-in');
+  if (!out||!inp) return;
+
+  const BANNER = `<span class="t-info">Orchestra XG Terminal v1.0</span>
+<span class="t-info">Type 'help' for available commands.</span>
+`;
+  out.innerHTML = BANNER;
+
+  const CMDS = {
+    help: ()=>`<span class="t-info">Available commands:</span>
+  ls        list files
+  pwd       print directory
+  whoami    current user
+  uname     system info
+  date      current date
+  ps        running processes
+  neofetch  system overview
+  echo      print text
+  clear     clear terminal
+  exit      close terminal`,
+    ls: ()=> FILES.map(f=>`${f.icon}  ${f.name}`).join('\n'),
+    pwd: ()=>'/home/user',
+    whoami: ()=>'user',
+    uname: ()=>'Orchestra XG 1.0.0 x86_64',
+    date: ()=>new Date().toString(),
+    ps: ()=>`  PID  NAME
+  001  xg-compositor
+  002  audio-daemon
+  003  netlink
+  004  session-mgr
+  005  terminal`,
+    neofetch: ()=>`<span style="color:var(--accent)">
+   ██████╗ ██████╗  ██████╗
+  ██╔═══██╗╚════██╗██╔════╝
+  ██║   ██║ █████╔╝██║  ███╗
+  ██║▄▄ ██║██╔═══╝ ██║   ██║
+  ╚██████╔╝███████╗╚██████╔╝
+   ╚══▀▀═╝ ╚══════╝ ╚═════╝ </span>
+<span class="t-info">Orchestra XG 1.0.0</span>
+Kernel:    XG Core 5.15.0
+Shell:     xgsh 2.1
+Memory:    2.1GB / 8.0GB
+CPU:       Orchestra-X 3.2GHz
+Display:   1920×1080`,
+    clear: ()=>{ out.innerHTML=''; return null; },
+    exit: ()=>{ closeWindow('terminal'); return null; },
+  };
+
+  inp.onkeydown = e=>{
+    if (e.key==='Enter') {
+      const raw = inp.value.trim();
+      inp.value='';
+      const [cmd,...args] = raw.split(' ');
+      out.innerHTML += `\n<span style="color:var(--accent)">xg@orchestra:~$</span> ${raw}\n`;
+      if (!cmd) { out.scrollTop=9999; return; }
+      const fn = CMDS[cmd];
+      if (fn) { const r=fn(args); if (r!==null&&r!==undefined) out.innerHTML += r+'\n'; }
+      else { out.innerHTML += `<span class="t-err">xgsh: command not found: ${cmd}</span>\n`; }
+      out.scrollTop=9999;
+    }
+  };
+  setTimeout(()=>inp.focus(),100);
+}
+
+// ============================================================
+// MUSIC — Web Audio Synthesizer
+// ============================================================
+let audioCtx = null;
+let musicInterval;
+let musicNodes = []; // currently playing nodes to stop them
+let musicSecs = 0;
+let musicTotalSecs = 0;
+let musicRAF = null;
+let musicStartTime = 0;
+let musicPauseOffset = 0;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// Each track is defined by a generator function that uses Web Audio
+const TRACK_SYNTHS = [
+  synthOrbitalDrift,
+  synthNeonCascade,
+  synthSystemPulse,
+  synthDarkMatter,
+  synthHarmonicProtocol,
+];
+
+function initMusic() {}
+
+function togglePlay() {
+  isPlaying = !isPlaying;
+  const btn = document.getElementById('play-btn');
+  const art = document.getElementById('music-art');
+  if (!btn || !art) return;
+  btn.textContent = isPlaying ? '⏸' : '▶';
+  if (isPlaying) {
+    art.classList.add('playing');
+    startMusicEngine();
+  } else {
+    art.classList.remove('playing');
+    stopMusicEngine();
+  }
+}
+
+function stopMusicEngine() {
+  musicNodes.forEach(n => { try { n.stop(); } catch(e){} });
+  musicNodes = [];
+  cancelAnimationFrame(musicRAF);
+  cancelAnimationFrame(vizRAF2);
+  clearInterval(musicInterval);
+  musicPauseOffset = audioCtx ? (audioCtx.currentTime - musicStartTime) % musicTotalSecs : 0;
+  animateViz();
+}
+
+function startMusicEngine() {
+  const ctx = getAudioCtx();
+  musicStartTime = ctx.currentTime - musicPauseOffset;
+  musicTotalSecs = parseDur(TRACKS[activeTrack].dur);
+  musicNodes = TRACK_SYNTHS[activeTrack](ctx, musicPauseOffset);
+  tickProgress();
+  animateViz();
+  musicInterval = setInterval(() => {
+    const elapsed = audioCtx.currentTime - musicStartTime;
+    if (elapsed >= musicTotalSecs) {
+      stopMusicEngine();
+      musicPauseOffset = 0;
+      selectTrack((activeTrack + 1) % TRACKS.length);
+      if (isPlaying) startMusicEngine();
+    }
+  }, 500);
+}
+
+function tickProgress() {
+  if (!isPlaying || !audioCtx) return;
+  const elapsed = Math.min(audioCtx.currentTime - musicStartTime, musicTotalSecs);
+  const pct = (elapsed / musicTotalSecs * 100) + '%';
+  const progEl = document.getElementById('prog-fill');
+  const curEl = document.getElementById('m-cur');
+  if (progEl) progEl.style.width = pct;
+  if (curEl) {
+    const s = Math.floor(elapsed);
+    curEl.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  }
+  musicRAF = requestAnimationFrame(tickProgress);
+}
+
+function parseDur(str) {
+  const [m,s] = str.split(':').map(Number);
+  return m * 60 + s;
+}
+
+function selectTrack(i) {
+  const wasPlaying = isPlaying;
+  if (isPlaying) { stopMusicEngine(); isPlaying = false; musicPauseOffset = 0; }
+  activeTrack = i;
+  document.querySelectorAll('.track-item').forEach((el,j) => el.classList.toggle('active', j===i));
+  const t = TRACKS[i];
+  const tit = document.getElementById('music-title');
+  const art2 = document.getElementById('music-artist');
+  const durEl = document.querySelector('.music-progress .progress-times span:last-child');
+  if (tit) tit.textContent = t.name;
+  if (art2) art2.textContent = t.artist;
+  if (durEl) durEl.textContent = t.dur;
+  const progEl = document.getElementById('prog-fill');
+  const curEl = document.getElementById('m-cur');
+  if (progEl) progEl.style.width = '0%';
+  if (curEl) curEl.textContent = '0:00';
+  if (wasPlaying) {
+    isPlaying = true;
+    const btn = document.getElementById('play-btn');
+    const art = document.getElementById('music-art');
+    if (btn) btn.textContent = '⏸';
+    if (art) art.classList.add('playing');
+    startMusicEngine();
+  }
+}
+
+function musicSetVol(val) {
+  sysState.masterVol = parseInt(val);
+  // If playing, we can't change already-scheduled gain, but we update state for next play
+  // For immediate effect we adjust the destination gain via a global gain node trick —
+  // simplest: just store and apply on next startMusicEngine call
+}
+
+function musicSeek(e) {
+  if (!musicTotalSecs) return;
+  const bar = document.getElementById('progress-bar-click');
+  if (!bar) return;
+  const rect = bar.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const newOffset = pct * musicTotalSecs;
+  if (isPlaying) {
+    stopMusicEngine();
+    musicPauseOffset = newOffset;
+    startMusicEngine();
+  } else {
+    musicPauseOffset = newOffset;
+    const progEl = document.getElementById('prog-fill');
+    const curEl = document.getElementById('m-cur');
+    if (progEl) progEl.style.width = (pct*100)+'%';
+    if (curEl) { const s=Math.floor(newOffset); curEl.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+  }
+}
+
+// Visualizer: animate bars when playing
+let vizRAF2;
+function animateViz() {
+  if (!isPlaying) {
+    for (let i=0; i<16; i++) {
+      const b = document.getElementById('vbar-'+i);
+      if (b) b.style.height = '3px';
+    }
+    return;
+  }
+  const t = audioCtx ? audioCtx.currentTime : 0;
+  for (let i=0; i<16; i++) {
+    const b = document.getElementById('vbar-'+i);
+    if (!b) continue;
+    // Pseudo-random animated heights based on time + index
+    const h = 4 + Math.abs(Math.sin(t * (2 + i*0.7) + i) * 22) + Math.abs(Math.cos(t*(1.3+i*0.4)) * 8);
+    b.style.height = Math.min(26, h) + 'px';
+  }
+  vizRAF2 = requestAnimationFrame(animateViz);
+}
+
+// Patch togglePlay to also kick off visualizer
+const _origTogglePlay = togglePlay;
+// Override handled inline — startMusicEngine / stopMusicEngine call viz
+
+
+// ── helper: master gain with volume setting ──
+function masterGain(ctx) {
+  const g = ctx.createGain();
+  g.gain.value = (sysState.masterVol || 80) / 100 * 0.7;
+  g.connect(ctx.destination);
+  return g;
+}
+
+// ── helper: schedule a simple note ──
+function schedNote(ctx, dest, freq, start, dur, vol=0.3, wave='sine') {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, start);
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(vol, start + 0.02);
+  gain.gain.setValueAtTime(vol, start + dur - 0.05);
+  gain.gain.linearRampToValueAtTime(0, start + dur);
+  osc.connect(gain); gain.connect(dest);
+  osc.start(start); osc.stop(start + dur + 0.01);
+  return osc;
+}
+
+// ── helper: kick drum ──
+function schedKick(ctx, dest, t) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.frequency.setValueAtTime(150, t);
+  osc.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+  gain.gain.setValueAtTime(0.9, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+  osc.connect(gain); gain.connect(dest);
+  osc.start(t); osc.stop(t + 0.3);
+  return osc;
+}
+
+// ── helper: hi-hat ──
+function schedHat(ctx, dest, t, vol=0.15) {
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i=0; i<data.length; i++) data[i] = (Math.random()*2-1);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const hpf = ctx.createBiquadFilter();
+  hpf.type = 'highpass'; hpf.frequency.value = 7000;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  src.connect(hpf); hpf.connect(gain); gain.connect(dest);
+  src.start(t); src.stop(t + 0.06);
+  return src;
+}
+
+// ── helper: snare ──
+function schedSnare(ctx, dest, t) {
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i=0; i<data.length; i++) data[i] = (Math.random()*2-1) * Math.exp(-i / (ctx.sampleRate * 0.08));
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.5, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  src.connect(gain); gain.connect(dest);
+  src.start(t); src.stop(t + 0.2);
+  return src;
+}
+
+// ─────────────────────────────────────────────
+// TRACK 1: Orbital Drift — chill ambient synth
+// ─────────────────────────────────────────────
+function synthOrbitalDrift(ctx, offset) {
+  const nodes = [];
+  const out = masterGain(ctx);
+  const now = ctx.currentTime - offset;
+  const totalBars = 16;
+  const bpm = 90, beat = 60/bpm, bar = beat*4;
+
+  // Pad chord progression: Dm - Am - C - G
+  const chords = [[293.66,349.23,440],[220,261.63,329.63],[261.63,329.63,392],[196,246.94,293.66]];
+  for (let b=0; b<totalBars; b++) {
+    const chord = chords[b%4];
+    const t = now + b*bar;
+    chord.forEach(f => {
+      const n = schedNote(ctx, out, f, t, bar*0.9, 0.12, 'sine');
+      nodes.push(n);
+      // add octave below softly
+      const n2 = schedNote(ctx, out, f/2, t, bar*0.9, 0.06, 'triangle');
+      nodes.push(n2);
+    });
+    // bass note
+    const bass = schedNote(ctx, out, chord[0]/2, t, bar*0.85, 0.18, 'triangle');
+    nodes.push(bass);
+    // kick on 1 and 3
+    for (let k of [0, 2]) { const kn = schedKick(ctx, out, t + k*beat); nodes.push(kn); }
+    // hi-hats every half beat
+    for (let h=0; h<8; h++) { const hn = schedHat(ctx, out, t + h*beat/2, 0.1); nodes.push(hn); }
+    // snare on 2 and 4
+    for (let s of [1,3]) { const sn = schedSnare(ctx, out, t + s*beat); nodes.push(sn); }
+  }
+  return nodes;
+}
+
+// ─────────────────────────────────────────────
+// TRACK 2: Neon Cascade — driving electro
+// ─────────────────────────────────────────────
+function synthNeonCascade(ctx, offset) {
+  const nodes = [];
+  const out = masterGain(ctx);
+  const now = ctx.currentTime - offset;
+  const bpm = 128, beat = 60/bpm, bar = beat*4;
+  const totalBars = 16;
+
+  // Arp pattern: E minor pentatonic
+  const arpNotes = [164.81, 196, 246.94, 329.63, 392, 493.88, 329.63, 246.94];
+  for (let b=0; b<totalBars; b++) {
+    const t = now + b*bar;
+    arpNotes.forEach((f, i) => {
+      const n = schedNote(ctx, out, f, t + i*beat/2, beat/2*0.8, 0.2, 'sawtooth');
+      nodes.push(n);
+    });
+    // bass synth
+    const bassF = [82.41, 98, 123.47][b%3];
+    const bass = schedNote(ctx, out, bassF, t, bar*0.95, 0.25, 'sawtooth');
+    nodes.push(bass);
+    // four-on-floor kick
+    for (let k=0; k<4; k++) { nodes.push(schedKick(ctx, out, t+k*beat)); }
+    // hats on off-beats
+    for (let h=0; h<8; h++) { nodes.push(schedHat(ctx, out, t+h*beat/2+beat/4, 0.12)); }
+    // snare 2+4
+    for (let s of [1,3]) { nodes.push(schedSnare(ctx, out, t+s*beat)); }
+  }
+  return nodes;
+}
+
+// ─────────────────────────────────────────────
+// TRACK 3: System Pulse — minimal techno
+// ─────────────────────────────────────────────
+function synthSystemPulse(ctx, offset) {
+  const nodes = [];
+  const out = masterGain(ctx);
+  const now = ctx.currentTime - offset;
+  const bpm = 138, beat = 60/bpm, bar = beat*4;
+  const totalBars = 12;
+
+  for (let b=0; b<totalBars; b++) {
+    const t = now + b*bar;
+    // Repeating pulse tone
+    for (let p=0; p<8; p++) {
+      const on = (p%2===0);
+      const f = on ? 220 : 277.18;
+      nodes.push(schedNote(ctx, out, f, t+p*beat/2, beat/2*0.5, 0.15, 'square'));
+    }
+    // Sub bass pulse
+    nodes.push(schedNote(ctx, out, 55, t, beat*0.4, 0.3, 'sine'));
+    nodes.push(schedNote(ctx, out, 55, t+beat*2, beat*0.4, 0.3, 'sine'));
+    // kick every beat
+    for (let k=0; k<4; k++) { nodes.push(schedKick(ctx, out, t+k*beat)); }
+    // tight hat 16ths
+    for (let h=0; h<16; h++) { nodes.push(schedHat(ctx, out, t+h*beat/4, 0.08)); }
+    // snare 2+4 with extra ghost on 2.5
+    for (let s of [1,3]) { nodes.push(schedSnare(ctx, out, t+s*beat)); }
+    nodes.push(schedSnare(ctx, out, t+beat*2.5));
+  }
+  return nodes;
+}
+
+// ─────────────────────────────────────────────
+// TRACK 4: Dark Matter — brooding low bass
+// ─────────────────────────────────────────────
+function synthDarkMatter(ctx, offset) {
+  const nodes = [];
+  const out = masterGain(ctx);
+  const now = ctx.currentTime - offset;
+  const bpm = 80, beat = 60/bpm, bar = beat*4;
+  const totalBars = 20;
+
+  const melody = [130.81, 138.59, 116.54, 123.47, 130.81, 155.56, 116.54, 130.81];
+  for (let b=0; b<totalBars; b++) {
+    const t = now + b*bar;
+    // Deep sub bass
+    const bassF = [65.41, 55, 61.74, 69.30][b%4];
+    nodes.push(schedNote(ctx, out, bassF, t, bar*0.95, 0.35, 'sawtooth'));
+    // Gritty mid melody
+    melody.forEach((f,i) => {
+      nodes.push(schedNote(ctx, out, f, t+i*beat/2, beat/2*0.7, 0.12, 'square'));
+    });
+    // Sparse kick (1 and 3.5)
+    nodes.push(schedKick(ctx, out, t));
+    nodes.push(schedKick(ctx, out, t+beat*3.5));
+    // Dark hats
+    for (let h=0; h<4; h++) nodes.push(schedHat(ctx, out, t+h*beat, 0.06));
+    // Heavy snare on 3
+    nodes.push(schedSnare(ctx, out, t+beat*2));
+  }
+  return nodes;
+}
+
+// ─────────────────────────────────────────────
+// TRACK 5: Harmonic Protocol — uplifting lead
+// ─────────────────────────────────────────────
+function synthHarmonicProtocol(ctx, offset) {
+  const nodes = [];
+  const out = masterGain(ctx);
+  const now = ctx.currentTime - offset;
+  const bpm = 120, beat = 60/bpm, bar = beat*4;
+  const totalBars = 14;
+
+  // Lead melody: C major feel
+  const lead = [523.25, 587.33, 659.25, 698.46, 783.99, 698.46, 659.25, 587.33];
+  const chords = [[261.63,329.63,392],[293.66,369.99,440],[246.94,311.13,369.99],[220,277.18,329.63]];
+
+  for (let b=0; b<totalBars; b++) {
+    const t = now + b*bar;
+    // Chord pads
+    const chord = chords[b%4];
+    chord.forEach(f => nodes.push(schedNote(ctx, out, f, t, bar*0.85, 0.1, 'triangle')));
+    // Lead
+    lead.forEach((f,i) => nodes.push(schedNote(ctx, out, f, t+i*beat/2, beat/2*0.75, 0.18, 'sine')));
+    // Bass
+    nodes.push(schedNote(ctx, out, chord[0]/2, t, beat*0.9, 0.22, 'triangle'));
+    nodes.push(schedNote(ctx, out, chord[0]/2, t+beat*2, beat*0.9, 0.22, 'triangle'));
+    // Kick
+    for (let k of [0,2]) nodes.push(schedKick(ctx, out, t+k*beat));
+    // Hats
+    for (let h=0; h<8; h++) nodes.push(schedHat(ctx, out, t+h*beat/2, 0.1));
+    // Snare 2+4
+    for (let s of [1,3]) nodes.push(schedSnare(ctx, out, t+s*beat));
+  }
+  return nodes;
+}
+
+
+// ============================================================
+// SETTINGS
+// ============================================================
+// SETTINGS — live OS state
+// ============================================================
+const sysState = {
+  accentColor: '#00c8ff',
+  animations: true,
+  transparency: true,
+  wallpaper: true,
+  darkMode: true,
+  resolution: '1920×1080',
+  fontSize: 'Normal',
+  masterVol: 80,
+  startupSound: true,
+  systemSounds: true,
+  wifi: true,
+  bluetooth: false,
+  vpn: false,
+  keyboardLayout: 'US',
+  mouseSpeed: 'Normal',
+  location: false,
+  analytics: false,
+  firewall: true,
+  clock24h: true,
+  taskbarPos: 'Bottom',
+};
+
+const ACCENT_PRESETS = {
+  'Cyan':   '#00c8ff',
+  'Purple': '#a259ff',
+  'Orange': '#ff6b35',
+  'Green':  '#00ff9d',
+  'Pink':   '#ff5fa0',
+  'Gold':   '#ffd700',
+};
+
+function initSettings() {
+  setTimeout(() => setSettingsTabContent('🖥 Display'), 50);
+}
+
+function setSettingsTab(el, name) {
+  document.querySelectorAll('.settings-nav').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  setSettingsTabContent(name);
+}
+
+function setSettingsTabContent(name) {
+  const c = document.getElementById('settings-content');
+  if (!c) return;
+
+  if (name === '🖥 Display') {
+    c.innerHTML = `
+      <div class="settings-section">
+        <div class="settings-title">DISPLAY</div>
+        <div class="setting-row">
+          <span class="setting-label">Resolution</span>
+          <select class="select-field" onchange="setSetting('resolution',this.value)">
+            ${['1280×720','1920×1080','2560×1440','3840×2160'].map(r=>`<option ${sysState.resolution===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Font Size</span>
+          <select class="select-field" onchange="setFontSize(this.value)">
+            ${['Small','Normal','Large'].map(f=>`<option ${sysState.fontSize===f?'selected':''}>${f}</option>`).join('')}
+          </select>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Animations</span>
+          <div class="toggle ${sysState.animations?'on':''}" onclick="toggleSetting('animations',this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Transparency / Blur</span>
+          <div class="toggle ${sysState.transparency?'on':''}" onclick="toggleTransparency(this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Wallpaper (Hills)</span>
+          <div class="toggle ${sysState.wallpaper?'on':''}" onclick="toggleWallpaper(this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Clock — 24h Format</span>
+          <div class="toggle ${sysState.clock24h?'on':''}" onclick="toggleSetting('clock24h',this); applyClockFormat()"></div>
+        </div>
+      </div>`;
+  } else if (name === '🔊 Audio') {
+    c.innerHTML = `
+      <div class="settings-section">
+        <div class="settings-title">AUDIO</div>
+        <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:6px">
+          <span class="setting-label">Master Volume — <span id="vol-display">${sysState.masterVol}%</span></span>
+          <input type="range" min="0" max="100" value="${sysState.masterVol}"
+            style="width:100%;accent-color:var(--accent)"
+            oninput="setVolume(this.value)">
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Startup Sound</span>
+          <div class="toggle ${sysState.startupSound?'on':''}" onclick="toggleSetting('startupSound',this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">System Sounds</span>
+          <div class="toggle ${sysState.systemSounds?'on':''}" onclick="toggleSetting('systemSounds',this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Tray Icon</span>
+          <span id="vol-tray-icon" style="font-size:18px;cursor:default">${sysState.masterVol===0?'🔇':sysState.masterVol<50?'🔉':'🔊'}</span>
+        </div>
+      </div>`;
+  } else if (name === '🌐 Network') {
+    c.innerHTML = `
+      <div class="settings-section">
+        <div class="settings-title">NETWORK</div>
+        <div class="setting-row">
+          <span class="setting-label">WiFi</span>
+          <div class="toggle ${sysState.wifi?'on':''}" onclick="toggleSetting('wifi',this);applyNetwork()"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Bluetooth</span>
+          <div class="toggle ${sysState.bluetooth?'on':''}" onclick="toggleSetting('bluetooth',this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">VPN</span>
+          <div class="toggle ${sysState.vpn?'on':''}" onclick="toggleSetting('vpn',this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Status</span>
+          <span id="net-status" style="font-family:'Share Tech Mono';font-size:11px;color:${sysState.wifi?'var(--green)':'var(--text-dim)'}">${sysState.wifi?'● Connected':'○ Offline'}</span>
+        </div>
+      </div>`;
+  } else if (name === '⌨ Input') {
+    c.innerHTML = `
+      <div class="settings-section">
+        <div class="settings-title">INPUT</div>
+        <div class="setting-row">
+          <span class="setting-label">Keyboard Layout</span>
+          <select class="select-field" onchange="setSetting('keyboardLayout',this.value)">
+            ${['US','UK','DE','FR','ES','JP'].map(k=>`<option ${sysState.keyboardLayout===k?'selected':''}>${k}</option>`).join('')}
+          </select>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Mouse Speed</span>
+          <select class="select-field" onchange="setMouseSpeed(this.value)">
+            ${['Slow','Normal','Fast','Very Fast'].map(s=>`<option ${sysState.mouseSpeed===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Cursor Style</span>
+          <select class="select-field" onchange="setCursor(this.value)">
+            <option>Default</option><option>Crosshair</option><option>Pointer</option>
+          </select>
+        </div>
+      </div>`;
+  } else if (name === '🔒 Privacy') {
+    c.innerHTML = `
+      <div class="settings-section">
+        <div class="settings-title">PRIVACY</div>
+        <div class="setting-row">
+          <span class="setting-label">Location Services</span>
+          <div class="toggle ${sysState.location?'on':''}" onclick="toggleSetting('location',this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Analytics</span>
+          <div class="toggle ${sysState.analytics?'on':''}" onclick="toggleSetting('analytics',this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Firewall</span>
+          <div class="toggle ${sysState.firewall?'on':''}" onclick="toggleSetting('firewall',this)"></div>
+        </div>
+        <div class="setting-row" style="margin-top:8px">
+          <button onclick="lsClearAll()"
+            style="background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.3);border-radius:5px;padding:6px 14px;color:#ff6b35;font-family:'Share Tech Mono';font-size:11px;cursor:pointer">
+            Clear All Saved Data
+          </button>
+        </div>
+      </div>`;
+  } else if (name === '🎨 Theme') {
+    c.innerHTML = `
+      <div class="settings-section">
+        <div class="settings-title">THEME</div>
+        <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:10px">
+          <span class="setting-label">Accent Color</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${Object.entries(ACCENT_PRESETS).map(([label, hex]) => `
+              <div onclick="applyAccent('${hex}','${label}')" title="${label}"
+                style="width:28px;height:28px;border-radius:50%;background:${hex};cursor:pointer;
+                  border:2px solid ${sysState.accentColor===hex?'#fff':'transparent'};
+                  box-shadow:0 0 8px ${hex}66;transition:transform 0.1s"
+                onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform=''">
+              </div>`).join('')}
+          </div>
+          <span style="font-family:'Share Tech Mono';font-size:10px;color:var(--text-dim)">Current: <span style="color:var(--accent)" id="accent-name">${Object.entries(ACCENT_PRESETS).find(([,v])=>v===sysState.accentColor)?.[0]||'Custom'}</span></span>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Dark Mode</span>
+          <div class="toggle ${sysState.darkMode?'on':''}" onclick="toggleDarkMode(this)"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Taskbar Position</span>
+          <select class="select-field" onchange="setSetting('taskbarPos',this.value)">
+            ${['Bottom','Top'].map(p=>`<option ${sysState.taskbarPos===p?'selected':''}>${p}</option>`).join('')}
+          </select>
+        </div>
+      </div>`;
+  }
+}
+
+// --- Live setting appliers ---
+
+function toggleSetting(key, el) {
+  el.classList.toggle('on');
+  sysState[key] = el.classList.contains('on');
+  lsSaveSettings();
+  showNotif('Settings', `${key.replace(/([A-Z])/g,' $1').trim()}: ${sysState[key]?'On':'Off'}`, '⚙️');
+}
+
+function setSetting(key, val) {
+  sysState[key] = val;
+  lsSaveSettings();
+  showNotif('Settings', `${key}: ${val}`, '⚙️');
+}
+
+function applyAccent(hex, label) {
+  sysState.accentColor = hex;
+  document.documentElement.style.setProperty('--accent', hex);
+  // Derive glow from accent
+  document.documentElement.style.setProperty('--glow', `0 0 16px ${hex}55`);
+  const nameEl = document.getElementById('accent-name');
+  if (nameEl) nameEl.textContent = label;
+  lsSaveSettings();
+  // Refresh swatch borders
+  setSettingsTabContent('🎨 Theme');
+  showNotif('Theme', `Accent color: ${label}`, '🎨');
+}
+
+function toggleWallpaper(el) {
+  el.classList.toggle('on');
+  sysState.wallpaper = el.classList.contains('on');
+  const canvas = document.getElementById('bg-canvas');
+  if (canvas) canvas.style.opacity = sysState.wallpaper ? '1' : '0';
+  document.getElementById('wallpaper').style.background = sysState.wallpaper ? '' : '#0d0814';
+  lsSaveSettings();
+  showNotif('Settings', `Wallpaper: ${sysState.wallpaper?'On':'Off'}`, '🖼️');
+}
+
+function toggleTransparency(el) {
+  el.classList.toggle('on');
+  sysState.transparency = el.classList.contains('on');
+  const blur = sysState.transparency ? 'blur(20px)' : 'none';
+  const panelBg = sysState.transparency ? 'rgba(16,20,30,0.92)' : 'rgba(12,16,24,1)';
+  document.documentElement.style.setProperty('--panel', panelBg);
+  document.querySelectorAll('.window').forEach(w => w.style.backdropFilter = blur);
+  document.getElementById('taskbar').style.backdropFilter = blur;
+  lsSaveSettings();
+  showNotif('Settings', `Transparency: ${sysState.transparency?'On':'Off'}`, '✨');
+}
+
+function toggleDarkMode(el) {
+  el.classList.toggle('on');
+  sysState.darkMode = el.classList.contains('on');
+  document.documentElement.style.setProperty('--bg', sysState.darkMode ? '#0a0c10' : '#d0dde8');
+  document.documentElement.style.setProperty('--text', sysState.darkMode ? '#c8e6f5' : '#1a2a36');
+  document.documentElement.style.setProperty('--panel', sysState.darkMode ? 'rgba(16,20,30,0.92)' : 'rgba(220,232,245,0.95)');
+  lsSaveSettings();
+  showNotif('Theme', `Dark Mode: ${sysState.darkMode?'On':'Off'}`, '🌙');
+}
+
+function setFontSize(val) {
+  sysState.fontSize = val;
+  const sizes = { Small: '11px', Normal: '13px', Large: '15px' };
+  document.body.style.fontSize = sizes[val] || '13px';
+  lsSaveSettings();
+  showNotif('Settings', `Font size: ${val}`, '🔤');
+}
+
+function setVolume(val) {
+  sysState.masterVol = parseInt(val);
+  const d = document.getElementById('vol-display');
+  if (d) d.textContent = val + '%';
+  const t = document.getElementById('vol-tray-icon');
+  if (t) t.textContent = val==0?'🔇':val<50?'🔉':'🔊';
+  const tray = document.querySelector('#sys-tray .tray-icon[title="Sound"]');
+  if (tray) tray.textContent = val==0?'🔇':val<50?'🔉':'🔊';
+  lsSaveSettings();
+}
+
+function setMouseSpeed(val) {
+  sysState.mouseSpeed = val;
+  showNotif('Settings', `Mouse speed: ${val}`, '🖱️');
+}
+
+function setCursor(val) {
+  const map = { Default:'default', Crosshair:'crosshair', Pointer:'pointer' };
+  document.body.style.cursor = map[val] || 'default';
+  showNotif('Settings', `Cursor: ${val}`, '🖱️');
+}
+
+function applyNetwork() {
+  const s = document.getElementById('net-status');
+  if (s) { s.textContent = sysState.wifi ? '● Connected' : '○ Offline'; s.style.color = sysState.wifi ? 'var(--green)' : 'var(--text-dim)'; }
+  const wifiIcon = document.querySelector('#sys-tray .tray-icon[title="WiFi"]');
+  if (wifiIcon) wifiIcon.style.opacity = sysState.wifi ? '1' : '0.3';
+}
+
+function applyClockFormat() {
+  // clock re-reads sysState.clock24h on next tick — force immediate update
+  const now = new Date();
+  let h = now.getHours(), m = now.getMinutes().toString().padStart(2,'0'), s = now.getSeconds().toString().padStart(2,'0');
+  let suffix = '';
+  if (!sysState.clock24h) { suffix = h >= 12 ? ' PM' : ' AM'; h = h % 12 || 12; }
+  document.getElementById('clock').textContent = `${String(h).padStart(2,'0')}:${m}:${s}${suffix}`;
+}
+
+// Patch startClock to respect clock24h
+function startClock() {
+  function update() {
+    const now = new Date();
+    let h = now.getHours(), m = now.getMinutes().toString().padStart(2,'0'), s = now.getSeconds().toString().padStart(2,'0');
+    let suffix = '';
+    if (!sysState.clock24h) { suffix = h >= 12 ? ' PM' : ' AM'; h = h % 12 || 12; }
+    document.getElementById('clock').textContent = `${String(h).padStart(2,'0')}:${m}:${s}${suffix}`;
+  }
+  update(); setInterval(update, 1000);
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function showNotif(title,msg,ico='🔔') {
+  const area=document.getElementById('notif-area');
+  const el=document.createElement('div');
+  el.className='notif';
+  el.innerHTML=`<span class="notif-ico">${ico}</span><div class="notif-body"><div class="notif-title">${title}</div><div class="notif-msg">${msg}</div></div><span class="notif-close" onclick="this.parentElement.remove()">×</span>`;
+  area.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity 0.3s,transform 0.3s'; el.style.opacity='0'; el.style.transform='translateX(20px)'; setTimeout(()=>el.remove(),300); }, 4000);
+}
+
+// ============================================================
+// CONTEXT MENU
+// ============================================================
+function handleContextMenu(e) {
+  e.preventDefault();
+  const menu=document.getElementById('ctx-menu');
+  const items=[
+    ['🖥 Change Wallpaper',()=>showNotif('Desktop','Wallpaper options coming soon','🖼️')],
+    ['🔄 Refresh',()=>location.reload()],
+    null,
+    ['📁 New Folder',()=>showNotif('Files','Folder created','📁')],
+    ['📄 New File',()=>showNotif('Files','File created','📄')],
+    null,
+    ['ℹ️ System Info',()=>openApp('about')],
+    ['⚙️ Settings',()=>openApp('settings')],
+  ];
+  menu.innerHTML=items.map(item=>{
+    if(!item) return '<div class="ctx-sep"></div>';
+    return `<div class="ctx-item" data-action="1">${item[0]}</div>`;
+  }).join('');
+  // bind actions
+  const divs=[...menu.querySelectorAll('.ctx-item')];
+  let ai=0;
+  items.forEach(item=>{ if(item){ divs[ai].onclick=()=>{ item[1](); closeCtx(); }; ai++; } });
+
+  menu.style.left=Math.min(e.clientX,window.innerWidth-170)+'px';
+  menu.style.top=Math.min(e.clientY,window.innerHeight-250)+'px';
+  menu.classList.add('open');
+}
+function closeCtx() { document.getElementById('ctx-menu').classList.remove('open'); }
+
+// ============================================================
+// GAME — XG Runner Platformer
+// ============================================================
+let gameRAF = null;
+let gameState = null;
+
+function buildGame() {
+  return `<div class="game-app" id="game-app">
+    <div class="game-hud">
+      <span>🎮 XG RUNNER</span>
+      <div class="game-hud-right">
+        <span>SCORE: <span id="g-score">0</span></span>
+        <span>❤️ <span id="g-lives">3</span></span>
+        <span>LVL <span id="g-level">1</span></span>
+      </div>
+    </div>
+    <canvas id="game-canvas" tabindex="0"></canvas>
+  </div>`;
+}
+
+function stopGame() {
+  if (gameRAF) { cancelAnimationFrame(gameRAF); gameRAF = null; }
+  if (gameState) { gameState.keys = {}; gameState = null; }
+}
+
+function initGame() {
+  stopGame();
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  // Fit canvas to container
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width  = rect.width  || 600;
+    canvas.height = (rect.height - 36) || 400;  // subtract HUD
+  }
+  resize();
+
+  // ── CONSTANTS ──
+  const GRAVITY   = 0.45;
+  const JUMP_V    = -10.5;
+  const SPEED     = 3.2;
+  const TILE      = 32;
+
+  // ── INFINITE PROCEDURAL LEVEL GENERATOR ──
+  // Uses a seeded-ish PRNG so each level is deterministic per level number
+  function seededRand(seed) {
+    let s = seed;
+    return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
+  }
+
+  function makeLevel(lvl) {
+    const W = Math.floor(canvas.width / TILE);
+    const H = Math.floor(canvas.height / TILE);
+    const ground = H - 1;
+    const rand = seededRand(lvl * 73856093 + 19349663);
+
+    const tiles = [];
+    const LEVEL_WIDTH = 38 + Math.min(lvl * 2, 30); // levels get longer up to a cap
+
+    // ── Difficulty scalars ──
+    const difficulty   = Math.min(lvl - 1, 20);          // caps at 20 for balance
+    const platformH    = () => ground - 3 - Math.floor(rand() * Math.min(3 + difficulty * 0.4, 8));
+    const platformW    = () => Math.max(2, 5 - Math.floor(rand() * Math.min(2 + difficulty * 0.15, 4)));
+    const gapChance    = Math.min(0.12 + difficulty * 0.025, 0.45);
+    const spikeChance  = Math.min(0.08 + difficulty * 0.02, 0.35);
+    const springChance = Math.max(0.18 - difficulty * 0.008, 0.06);
+    const numPlatforms = 5 + Math.floor(difficulty * 0.6) + Math.floor(rand() * 3);
+
+    // ── Ground (with procedural gaps from lvl 2+) ──
+    let gapActive = false, gapLen = 0;
+    for (let x = 0; x < LEVEL_WIDTH; x++) {
+      // safe start zone (first 3 tiles) and safe zone before goal (last 4 tiles)
+      const safeZone = x < 3 || x >= LEVEL_WIDTH - 4;
+      if (!safeZone && lvl >= 2 && !gapActive && rand() < gapChance) {
+        gapActive = true;
+        gapLen = 2 + Math.floor(rand() * Math.min(2 + difficulty * 0.15, 4));
+      }
+      if (gapActive) { gapLen--; if (gapLen <= 0) gapActive = false; continue; }
+      tiles.push({ x, y: ground, type: 0 });
+    }
+
+    // ── Platforms ──
+    const platPositions = [];
+    let px = 4;
+    for (let i = 0; i < numPlatforms; i++) {
+      const pw = platformW();
+      const py = platformH();
+      if (px + pw >= LEVEL_WIDTH - 3) break;
+      for (let j = 0; j < pw; j++) tiles.push({ x: px + j, y: py, type: 1 });
+      platPositions.push({ x: px, y: py, w: pw });
+      // spring on platform
+      if (rand() < springChance) tiles.push({ x: px + Math.floor(rand()*pw), y: py - 1, type: 5 });
+      // coins along top of platform
+      for (let j = 0; j < pw; j++) {
+        if (rand() < 0.55) tiles.push({ x: px + j, y: py - 1, type: 3 });
+      }
+      px += pw + 2 + Math.floor(rand() * 3);
+    }
+
+    // ── Spikes on ground ──
+    for (let x = 4; x < LEVEL_WIDTH - 4; x++) {
+      const hasGround = tiles.some(t => t.x === x && t.y === ground && t.type === 0);
+      if (hasGround && rand() < spikeChance) {
+        // don't spike where there's already something
+        const occupied = tiles.some(t => t.x === x && t.y === ground - 1);
+        if (!occupied) tiles.push({ x, y: ground - 1, type: 2 });
+      }
+    }
+
+    // ── Ground coins in safe stretches ──
+    for (let x = 2; x < LEVEL_WIDTH - 4; x++) {
+      const hasGround = tiles.some(t => t.x === x && t.y === ground && t.type === 0);
+      const hasSpike  = tiles.some(t => t.x === x && t.y === ground - 1 && t.type === 2);
+      if (hasGround && !hasSpike && rand() < 0.22)
+        tiles.push({ x, y: ground - 2, type: 3 });
+    }
+
+    // ── Goal flag ──
+    const goalX = LEVEL_WIDTH - 3;
+    const goalGroundY = (() => {
+      for (let dy = 0; dy < ground; dy++) {
+        if (tiles.some(t => t.x === goalX && t.y === ground - dy && (t.type === 0 || t.type === 1))) return ground - dy - 1;
+      }
+      return ground - 1;
+    })();
+    tiles.push({ x: goalX, y: goalGroundY, type: 6 });
+
+    return tiles;
+  }
+
+  // ── GAME STATE ──
+  gameState = {
+    level: 1,
+    score: parseInt(document.getElementById('g-score').textContent)||0,
+    lives: parseInt(document.getElementById('g-lives').textContent)||3,
+    keys: {},
+    camera: { x: 0 },
+    player: null,
+    tiles: [],
+    enemies: [],
+    coins: [],
+    particles: [],
+    flash: 0,
+    state: 'playing',  // 'playing','dead','levelup','gameover','win'
+    stateTimer: 0,
+  };
+
+  function spawnLevel(lvl) {
+    const rawTiles = makeLevel(lvl);
+    gameState.tiles = rawTiles.filter(t => t.type !== 4 && t.type !== 3 && t.type !== 6);
+    gameState.enemies = [];  // No enemies
+    gameState.coins = rawTiles.filter(t => t.type === 3).map(t => ({
+      x: t.x * TILE + TILE/2, y: t.y * TILE + TILE/2, r: 7, collected: false,
+      phase: Math.random()*Math.PI*2,
+    }));
+    gameState.goal = rawTiles.find(t => t.type === 6);
+    gameState.player = {
+      x: TILE*1.5, y: 50, w: 22, h: 28,
+      vx: 0, vy: 0, onGround: false,
+      facing: 1, jumpCount: 0,
+      invincible: 0, dead: false,
+      frame: 0, frameTimer: 0,
+    };
+    gameState.camera.x = 0;
+    gameState.state = 'playing';
+  }
+
+  spawnLevel(gameState.level);
+
+  // ── INPUT ──
+  canvas.focus();
+  const onKey = (e, down) => {
+    gameState.keys[e.code] = down;
+    if (down && ['ArrowUp','Space','KeyW'].includes(e.code)) {
+      e.preventDefault();
+      if (gameState.state === 'playing') tryJump();
+      if (gameState.state === 'dead' || gameState.state === 'gameover') restartGame();
+      if (gameState.state === 'levelup') nextLevel();
+    }
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) e.preventDefault();
+  };
+  canvas.addEventListener('keydown', e => onKey(e, true));
+  canvas.addEventListener('keyup',   e => onKey(e, false));
+  window.addEventListener('keydown', e => { if(document.activeElement===canvas) e.preventDefault(); });
+
+  function tryJump() {
+    const p = gameState.player;
+    if (p.dead) return;
+    if (p.onGround) {
+      p.vy = JUMP_V; p.onGround = false; p.jumpCount = 1;
+      spawnParticles(p.x+p.w/2, p.y+p.h, '#00c8ff', 6);
+    } else if (p.jumpCount < 2) {
+      p.vy = JUMP_V * 0.85; p.jumpCount++;
+      spawnParticles(p.x+p.w/2, p.y+p.h/2, '#a259ff', 8);
+    }
+  }
+
+  // ── PHYSICS HELPERS ──
+  function tileRect(t) { return {x:t.x*TILE, y:t.y*TILE, w:TILE, h:TILE}; }
+  function rectsOverlap(a,b) {
+    return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
+  }
+  function solidTiles() { return gameState.tiles.filter(t=>t.type===0||t.type===1||t.type===5); }
+
+  function resolveEntity(ent) {
+    ent.onGround = false;
+    ent.x += ent.vx;
+    for (const t of solidTiles()) {
+      const tr = tileRect(t);
+      if (rectsOverlap({x:ent.x,y:ent.y,w:ent.w,h:ent.h}, tr)) {
+        if (ent.vx > 0) ent.x = tr.x - ent.w;
+        if (ent.vx < 0) ent.x = tr.x + tr.w;
+        ent.vx = 0;
+      }
+    }
+    ent.vy += GRAVITY;
+    ent.y += ent.vy;
+    for (const t of solidTiles()) {
+      const tr = tileRect(t);
+      if (rectsOverlap({x:ent.x,y:ent.y,w:ent.w,h:ent.h}, tr)) {
+        if (ent.vy > 0) {
+          ent.y = tr.y - ent.h; ent.onGround = true;
+          if (t.type === 5) { ent.vy = JUMP_V * 1.5; spawnParticles(ent.x+ent.w/2,ent.y,'#00ff9d',10); }
+          else ent.vy = 0;
+          if (ent === gameState.player) ent.jumpCount = 0;
+        }
+        if (ent.vy < 0) { ent.y = tr.y + tr.h; ent.vy = 0; }
+      }
+    }
+  }
+
+  function spawnParticles(x, y, color, n) {
+    for (let i=0;i<n;i++) {
+      gameState.particles.push({
+        x, y, vx:(Math.random()-0.5)*5, vy:(Math.random()-1.5)*4,
+        life:1, color, r: 2+Math.random()*3,
+      });
+    }
+  }
+
+  function hurtPlayer() {
+    const p = gameState.player;
+    if (p.invincible > 0 || p.dead) return;
+    gameState.lives--;
+    updateHUD();
+    spawnParticles(p.x+p.w/2, p.y+p.h/2, '#ff5f57', 14);
+    gameState.flash = 12;
+    if (gameState.lives <= 0) {
+      p.dead = true; gameState.state = 'gameover'; gameState.stateTimer = 0;
+    } else {
+      p.invincible = 120;
+      p.vx = -3; p.vy = -7;
+    }
+  }
+
+  function updateHUD() {
+    const s=document.getElementById('g-score'); if(s) s.textContent=gameState.score;
+    const l=document.getElementById('g-lives'); if(l) l.textContent=gameState.lives;
+    const lv=document.getElementById('g-level'); if(lv) lv.textContent=gameState.level;
+  }
+
+  function restartGame() {
+    gameState.lives = 3; gameState.score = 0; gameState.level = 1;
+    updateHUD();
+    spawnLevel(gameState.level);
+  }
+
+  function nextLevel() {
+    gameState.level++;
+    updateHUD();
+    spawnLevel(gameState.level);
+  }
+
+  // ── MAIN LOOP ──
+  let last = 0;
+  function loop(ts) {
+    const dt = Math.min(ts - last, 50); last = ts;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (gameState.state === 'playing') update(dt);
+    draw();
+    gameRAF = requestAnimationFrame(loop);
+  }
+
+  function update() {
+    const p = gameState.player;
+    if (p.dead) return;
+
+    // Player movement
+    const left  = gameState.keys['ArrowLeft']  || gameState.keys['KeyA'];
+    const right = gameState.keys['ArrowRight'] || gameState.keys['KeyD'];
+    p.vx = right ? SPEED*(0.8+gameState.level*0.1) : left ? -SPEED*(0.8+gameState.level*0.1) : p.vx * 0.75;
+    if (Math.abs(p.vx) < 0.1) p.vx = 0;
+    if (right) p.facing = 1; if (left) p.facing = -1;
+
+    // Animate
+    if (Math.abs(p.vx) > 0.5) { p.frameTimer++; if(p.frameTimer>6){p.frameTimer=0;p.frame=(p.frame+1)%4;} }
+    else p.frame = 0;
+
+    resolveEntity(p);
+
+    // Camera tracks player
+    const targetCamX = p.x - canvas.width/3;
+    gameState.camera.x += (targetCamX - gameState.camera.x) * 0.12;
+    gameState.camera.x = Math.max(0, gameState.camera.x);
+
+    // Invincibility
+    if (p.invincible > 0) p.invincible--;
+
+    // Fall death
+    if (p.y > canvas.height + 50) hurtPlayer();
+
+    // Spike death
+    for (const t of gameState.tiles) {
+      if (t.type === 2 && rectsOverlap({x:p.x,y:p.y,w:p.w,h:p.h}, tileRect(t))) hurtPlayer();
+    }
+
+    // Coins
+    gameState.coins.forEach(c => {
+      if (c.collected) return;
+      c.phase += 0.06;
+      const dist = Math.hypot(p.x+p.w/2-c.x, p.y+p.h/2-c.y);
+      if (dist < c.r + p.w/2) {
+        c.collected = true; gameState.score += 10; updateHUD();
+        spawnParticles(c.x, c.y, '#ffd700', 8);
+      }
+    });
+
+    // Goal
+    if (gameState.goal) {
+      const gr = {x:gameState.goal.x*TILE, y:gameState.goal.y*TILE - TILE, w:TILE, h:TILE*2};
+      if (rectsOverlap({x:p.x,y:p.y,w:p.w,h:p.h}, gr)) {
+        spawnParticles(p.x+p.w/2,p.y,'#00ff9d',20);
+        gameState.state = 'levelup'; gameState.stateTimer = 0;
+        gameState.score += 500 + gameState.level * 50; updateHUD();
+      }
+    }
+
+    // Particles
+    gameState.particles.forEach(pt => {
+      pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.15; pt.life -= 0.025;
+    });
+    gameState.particles = gameState.particles.filter(pt => pt.life > 0);
+
+    if (gameState.flash > 0) gameState.flash--;
+    gameState.stateTimer++;
+  }
+
+  // ── DRAW ──
+  const PALETTE = {
+    sky: ['#0a0c10','#0d1320'],
+    ground: '#2a5c1a', groundTop:'#3a8c2a',
+    platform:'#1a3c5c', platformTop:'#2a6c9c',
+    spike: '#ff5f57',
+    coin: '#ffd700',
+    enemy: '#ff6b35',
+    player: '#00c8ff',
+    goal: '#00ff9d',
+    spring: '#a259ff',
+  };
+
+  function drawBackground() {
+    const grad = ctx.createLinearGradient(0,0,0,canvas.height);
+    grad.addColorStop(0,'#060810'); grad.addColorStop(1,'#0d1520');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+    // Stars
+    ctx.fillStyle='rgba(200,230,255,0.35)';
+    for (let i=0;i<40;i++) {
+      const sx = ((i*137+50)%canvas.width);
+      const sy = ((i*93+20)%canvas.height*0.6);
+      ctx.fillRect(sx,sy,1+(i%2),1+(i%2));
+    }
+  }
+
+  function camX(wx) { return wx - gameState.camera.x; }
+
+  function drawTiles() {
+    gameState.tiles.forEach(t => {
+      const x = camX(t.x*TILE), y = t.y*TILE;
+      if (x+TILE<0||x>canvas.width) return;
+      if (t.type===0) {
+        ctx.fillStyle=PALETTE.ground; ctx.fillRect(x,y,TILE,TILE);
+        ctx.fillStyle=PALETTE.groundTop; ctx.fillRect(x,y,TILE,5);
+        // grid lines
+        ctx.fillStyle='rgba(0,0,0,0.2)'; ctx.fillRect(x,y+5,TILE,1);
+      } else if (t.type===1) {
+        ctx.fillStyle=PALETTE.platform; ctx.fillRect(x,y,TILE,TILE);
+        ctx.fillStyle=PALETTE.platformTop; ctx.fillRect(x,y,TILE,5);
+        // highlight
+        ctx.fillStyle='rgba(0,200,255,0.08)'; ctx.fillRect(x,y,TILE,TILE);
+      } else if (t.type===2) {
+        // spike
+        ctx.fillStyle=PALETTE.spike;
+        ctx.beginPath(); ctx.moveTo(x,y+TILE); ctx.lineTo(x+TILE/2,y+4); ctx.lineTo(x+TILE,y+TILE); ctx.closePath(); ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,0.3)';
+        ctx.beginPath(); ctx.moveTo(x+2,y+TILE); ctx.lineTo(x+TILE/2,y+6); ctx.lineTo(x+TILE/2+2,y+8); ctx.closePath(); ctx.fill();
+      } else if (t.type===5) {
+        // spring
+        ctx.fillStyle='#444'; ctx.fillRect(x+4,y+TILE-10,TILE-8,10);
+        ctx.strokeStyle=PALETTE.spring; ctx.lineWidth=3;
+        ctx.beginPath();
+        for (let i=0;i<5;i++) {
+          const zig = (i%2===0)?x+6:x+TILE-6;
+          ctx.lineTo(zig, y+TILE-10-i*4);
+        }
+        ctx.stroke();
+      }
+    });
+  }
+
+  function drawCoins() {
+    const now2 = Date.now()/1000;
+    gameState.coins.forEach(c => {
+      if (c.collected) return;
+      const cx2 = camX(c.x), cy = c.y + Math.sin(c.phase)*3;
+      const grd = ctx.createRadialGradient(cx2,cy,0,cx2,cy,c.r);
+      grd.addColorStop(0,'#fff7a0'); grd.addColorStop(0.5,PALETTE.coin); grd.addColorStop(1,'#b8860b');
+      ctx.beginPath(); ctx.arc(cx2,cy,c.r,0,Math.PI*2); ctx.fillStyle=grd; ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(cx2-2,cy-2,3,0,Math.PI); ctx.stroke();
+    });
+  }
+
+  function drawGoal() {
+    if (!gameState.goal) return;
+    const gx = camX(gameState.goal.x*TILE), gy = gameState.goal.y*TILE - TILE;
+    // Pole
+    ctx.strokeStyle='#888'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(gx+TILE/2,gy); ctx.lineTo(gx+TILE/2,gy+TILE*2); ctx.stroke();
+    // Flag
+    const wave = Math.sin(Date.now()/300)*4;
+    ctx.fillStyle=PALETTE.goal;
+    ctx.beginPath();
+    ctx.moveTo(gx+TILE/2,gy);
+    ctx.lineTo(gx+TILE/2+20,gy+8+wave);
+    ctx.lineTo(gx+TILE/2+20,gy+20+wave);
+    ctx.lineTo(gx+TILE/2,gy+16);
+    ctx.fill();
+    // Glow
+    ctx.shadowColor=PALETTE.goal; ctx.shadowBlur=12;
+    ctx.fillStyle='rgba(0,255,157,0.15)';
+    ctx.fillRect(gx,gy,TILE,TILE*2);
+    ctx.shadowBlur=0;
+  }
+
+  function drawPlayer() {
+    const p = gameState.player;
+    if (p.invincible > 0 && Math.floor(p.invincible/4)%2===0) return;
+    const px = camX(p.x), py = p.y;
+
+    // Shadow
+    ctx.fillStyle='rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.ellipse(px+p.w/2,py+p.h+2,p.w/2,5,0,0,Math.PI*2); ctx.fill();
+
+    // Body
+    ctx.fillStyle=PALETTE.player;
+    ctx.beginPath(); ctx.roundRect(px+2,py+8,p.w-4,p.h-8,4); ctx.fill();
+
+    // Head
+    ctx.fillStyle='#80e8ff';
+    ctx.beginPath(); ctx.arc(px+p.w/2,py+8,9,0,Math.PI*2); ctx.fill();
+
+    // Visor
+    ctx.fillStyle='rgba(0,40,80,0.8)';
+    ctx.beginPath();
+    ctx.ellipse(px+p.w/2+(p.facing*2),py+7,5,3.5,p.facing*0.1,0,Math.PI*2); ctx.fill();
+
+    // Visor gleam
+    ctx.fillStyle='rgba(255,255,255,0.5)';
+    ctx.beginPath(); ctx.ellipse(px+p.w/2+(p.facing*3),py+6,2,1.5,0,0,Math.PI*2); ctx.fill();
+
+    // Legs (animated)
+    const legSwing = p.onGround ? Math.sin(p.frame/4*Math.PI)*6 : 0;
+    ctx.fillStyle='#0090bb';
+    ctx.fillRect(px+3, py+p.h-10, 7, 10);
+    ctx.fillRect(px+p.w-10, py+p.h-10, 7, 10);
+
+    // Jet trail when jumping
+    if (!p.onGround) {
+      ctx.fillStyle='rgba(0,200,255,0.2)';
+      for(let i=0;i<4;i++) {
+        const ty=py+p.h+i*6, alpha=0.3-(i*0.07);
+        ctx.globalAlpha=Math.max(0,alpha);
+        ctx.fillRect(px+4+i,ty,p.w-8-i*2,4);
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+
+  function drawParticles() {
+    gameState.particles.forEach(pt => {
+      ctx.globalAlpha = pt.life;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(camX(pt.x),pt.y,pt.r*pt.life,0,Math.PI*2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHitFlash() {
+    if (gameState.flash > 0) {
+      ctx.fillStyle=`rgba(255,80,80,${gameState.flash/12*0.3})`;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+  }
+
+  function drawOverlay(lines, sub) {
+    ctx.fillStyle='rgba(0,0,0,0.65)';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    lines.forEach((line,i) => {
+      ctx.font=`bold ${i===0?28:16}px Orbitron,monospace`;
+      ctx.textAlign='center';
+      const grd=ctx.createLinearGradient(0,0,canvas.width,0);
+      grd.addColorStop(0,'#00c8ff'); grd.addColorStop(0.5,'#a259ff'); grd.addColorStop(1,'#00ff9d');
+      ctx.fillStyle=i===0?grd:'#aad4f0';
+      ctx.fillText(line, canvas.width/2, canvas.height/2 - 30 + i*36);
+    });
+    if (sub) {
+      ctx.font='11px Share Tech Mono,monospace';
+      ctx.fillStyle='rgba(180,220,255,0.5)';
+      ctx.fillText(sub, canvas.width/2, canvas.height/2+60);
+    }
+    ctx.textAlign='left';
+  }
+
+  // Controls hint
+  function drawControls() {
+    ctx.font='10px Share Tech Mono,monospace';
+    ctx.fillStyle='rgba(180,220,255,0.35)';
+    ctx.textAlign='center';
+    ctx.fillText('← → Move   ↑/Space Jump (×2)   Collect coins and reach the flag!', canvas.width/2, canvas.height-8);
+    ctx.textAlign='left';
+  }
+
+  function draw() {
+    drawBackground();
+    ctx.save();
+    // No translate — we offset each element manually for smooth sub-pixel camera
+
+    drawTiles();
+    drawGoal();
+    drawCoins();
+    if (gameState.state==='playing') drawPlayer();
+    drawParticles();
+    ctx.restore();
+    drawHitFlash();
+    drawControls();
+
+    if (gameState.state==='dead')     drawOverlay(['OUCH!',`Lives: ${gameState.lives}`], 'Press Space to continue');
+    if (gameState.state==='gameover') drawOverlay(['GAME OVER',`Score: ${gameState.score}`], 'Press Space to restart');
+    if (gameState.state==='levelup')  drawOverlay([`LEVEL ${gameState.level} CLEAR!`,`Score: ${gameState.score}`], `Press Space → Level ${gameState.level + 1}`);
+
+    // Always draw player over overlay during dead state countdown
+    if (gameState.state==='playing') {
+      // Score combo display
+    }
+  }
+
+  gameRAF = requestAnimationFrame(loop);
+}
+
+function reloadEaglercraft() {
+  const iframe = document.getElementById('eaglercraft-iframe');
+  if (iframe) {
+    iframe.src = iframe.src; // Reload by reassigning src
+  }
+}
+
+function reloadEaglercraft() {
+  const iframe = document.getElementById('eaglercraft-iframe');
+  if (iframe) {
+    iframe.src = iframe.src; // Reload by reassigning src
+  }
+}
+
+function handleGlobalClick(e) {
+  if (!document.getElementById('start-menu').contains(e.target) && !document.getElementById('start-btn').contains(e.target)) closeStart();
+  if (!document.getElementById('ctx-menu').contains(e.target)) closeCtx();
+  if (!e.target.closest('.editor-menubar')) editorCloseDropdowns();
+}
+</script>
+</body>
+</html>
